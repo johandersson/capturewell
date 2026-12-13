@@ -10,6 +10,17 @@ import static org.junit.Assert.*;
 
 public class NotesUtilsTest {
     @Test
+    public void checklistMarkersRenderAsCheckboxesOnlyAtLineStarts() {
+        String html = NotesUtils.text2html("\u2610 Open\r\n\u2611 Done [https://example.com|Link]\n"
+                + "Text \u2610 literal\n\u2611not a checklist");
+        assertTrue(html.contains("<input type=\"checkbox\"> Open"));
+        assertTrue(html.contains("<input type=\"checkbox\" checked> Done"));
+        assertTrue(html.contains("<a href=\"https://example.com\">Link</a>"));
+        assertTrue(html.contains("Text \u2610 literal"));
+        assertTrue(html.contains("\u2611not a checklist"));
+    }
+
+    @Test
     public void searchableTextRemovesOnlySupportedMarkersAndReusesPlainText() {
         String plain = "Ordinary notes with no formatting";
         assertSame(plain, NotesUtils.withoutFormatting(plain));

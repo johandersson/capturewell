@@ -43,8 +43,8 @@ ThinkingRock. See [LICENSE](LICENSE).
   credits and technical information, including the loaded JasperReports version.
 - Clicking the About window's ocean creates a fading ripple.
 - Notes editors support bulleted lists.
-- Notes editors support checklists with clickable checkboxes in edit mode and
-  saved completion states.
+- Notes editors support checklists with clickable, aligned checkboxes in edit
+  mode, read-only checkboxes in preview, and saved completion states.
 - The Help menu links to the Capturewell GitHub repository.
 - Help summarizes key licenses; the README links to third-party license
   information.

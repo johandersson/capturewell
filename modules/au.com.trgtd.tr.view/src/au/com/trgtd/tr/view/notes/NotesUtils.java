@@ -44,6 +44,7 @@ public class NotesUtils {
     private static final Logger LOG = Logger.getLogger("tr.view.notes.utils");
     private static final Pattern LINK_SEGMENTS = Pattern.compile(
             "\\[/?[biu]\\]|\\[[^\\[\\]]+\\]|(?:(?!\\[/?[biu]\\])\\S)++");
+    private static final Pattern CHECKLIST_MARKER = Pattern.compile("(?m)^[\u2610\u2611](?= )");
     
     private final static String[] SCHEMES = {
         "http://",
@@ -80,11 +81,22 @@ public class NotesUtils {
         }
         text = StringEscapeUtils.escapeXml10(text);
         text = convertURLs(text);
+        text = renderChecklistMarkers(text);
         text = preserveWhitespace(text);
         text = fixProblems(text);
         String notice = truncated ? "<br><i>" + StringEscapeUtils.escapeXml10(
                 NbBundle.getMessage(NotesUtils.class, "notes.preview.limit", MAX_CHARACTERS)) + "</i>" : "";
         return "<html><body>" + text + notice + "</body></html>";
+    }
+
+    private static String renderChecklistMarkers(String text) {
+        Matcher matcher = CHECKLIST_MARKER.matcher(text);
+        StringBuilder html = new StringBuilder();
+        while (matcher.find()) {
+            matcher.appendReplacement(html, matcher.group().equals("\u2611")
+                    ? "<input type=\"checkbox\" checked>" : "<input type=\"checkbox\">");
+        }
+        return matcher.appendTail(html).toString();
     }
     
     /** Returns searchable note text without the lightweight formatting markers. */

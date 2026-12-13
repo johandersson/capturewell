@@ -47,7 +47,6 @@ import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 import javax.swing.text.StyledEditorKit;
-import javax.swing.text.html.HTMLEditorKit;
 import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.UndoManager;
 
@@ -451,6 +450,7 @@ final class NotesEditorField extends JScrollPane {
                     checkbox.setOpaque(false);
                     checkbox.setSelected(text.charAt(offset) == CHECKED.charAt(0));
                     checkbox.setEnabled(textField.isEnabled() && textField.isEditable());
+                    NotesHtmlEditorKit.alignCheckbox(checkbox, textField);
                     checkbox.getAccessibleContext().setAccessibleName(
                             org.openide.util.NbBundle.getMessage(NotesEditorField.class, "notes.checklist.item"));
                     checkbox.addActionListener(event -> toggleChecklistItem(position, checkbox.isSelected()));
@@ -579,7 +579,7 @@ final class NotesEditorField extends JScrollPane {
             super.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
             super.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
             super.setFont(new JTextField().getFont());
-            super.setEditorKitForContentType("text/html", new HTMLEditorKit());
+            super.setEditorKitForContentType("text/html", new NotesHtmlEditorKit());
             super.setContentType("text/html");
             super.setEditable(false);
             super.setEnabled(true);

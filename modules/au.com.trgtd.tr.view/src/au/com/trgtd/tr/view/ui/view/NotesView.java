@@ -20,6 +20,7 @@ package au.com.trgtd.tr.view.ui.view;
 import au.com.trgtd.tr.runtime.Open;
 import au.com.trgtd.tr.view.ViewUtils;
 import au.com.trgtd.tr.view.notes.NotesLinkerLookup;
+import au.com.trgtd.tr.view.notes.NotesHtmlEditorKit;
 import au.com.trgtd.tr.view.notes.NotesUtils;
 import au.com.trgtd.tr.view.notes.spi.NotesLinker;
 import java.awt.Color;
@@ -34,7 +35,6 @@ import javax.swing.JTextField;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
 import javax.swing.text.EditorKit;
-import javax.swing.text.html.HTMLEditorKit;
 import tr.model.Item.Notable;
 
 /**
@@ -48,7 +48,7 @@ public class NotesView extends JEditorPane implements PropertyChangeListener, Hy
     
     private final static Color NOTES_COLOR = ViewUtils.lighter(new Color(255, 255, 204), 5);
     private final static String CONTENT_TYPE_HTML = "text/html";
-    private final EditorKit editorKitHTML = new HTMLEditorKit();
+    private final EditorKit editorKitHTML = new NotesHtmlEditorKit();
     private Notable notable;
 
     /**

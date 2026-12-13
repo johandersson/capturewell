@@ -6,6 +6,8 @@ package au.com.trgtd.tr.view.notes;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Color;
+import java.awt.Point;
 import java.awt.event.MouseEvent;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
@@ -14,6 +16,8 @@ import java.awt.image.BufferedImage;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.AbstractButton;
 import javax.swing.JCheckBox;
 import javax.swing.JEditorPane;
@@ -25,8 +29,113 @@ import javax.swing.text.StyledDocument;
 import org.junit.Test;
 import static org.junit.Assert.*;
 import tr.model.Item.Notable;
+import au.com.trgtd.tr.view.ui.view.NotesView;
 
 public class NotesEditorPanelTest {
+    @Test
+    public void previewShowsReadOnlyCheckboxesInAllNotesViews() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            TestNotable note = new TestNotable("\u2610 Open\n\u2611 Done");
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.setNotable(note);
+            NotesViewField field = new NotesViewField();
+            field.setNotable(note);
+            NotesView view = new NotesView();
+            view.setNotable(note);
+            for (JEditorPane preview : List.of(find(panel, JEditorPane.class), field, view)) {
+                paint(preview);
+                List<JCheckBox> boxes = new ArrayList<>();
+                collectCheckboxes(preview, boxes);
+                assertEquals(2, boxes.size());
+                assertFalse(boxes.get(0).isSelected());
+                assertTrue(boxes.get(1).isSelected());
+                for (JCheckBox checkbox : boxes) {
+                    assertFalse(checkbox.isEnabled());
+                    assertTrue(checkbox.getAlignmentY() > 0.5f);
+                    boolean selected = checkbox.isSelected();
+                    checkbox.doClick(0);
+                    assertEquals(selected, checkbox.isSelected());
+                }
+                assertEquals("\u2610 Open\n\u2611 Done", note.getNotes());
+            }
+        });
+    }
+
+    @Test
+    public void checkboxAndTextAreVisuallyAlignedInEditMode() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try {
+                NotesEditorPanel panel = new NotesEditorPanel();
+                panel.reset("\u2610 Hello");
+                panel.setTextMode();
+                JEditorPane input = find(panel, JEditorPane.class);
+                input.setBackground(Color.WHITE);
+                BufferedImage textImage = paint(input);
+                JCheckBox checkbox = checkbox(input, 0);
+                BufferedImage iconImage = new BufferedImage(checkbox.getWidth(), checkbox.getHeight(),
+                        BufferedImage.TYPE_INT_ARGB);
+                java.awt.Graphics graphics = iconImage.getGraphics();
+                try {
+                    checkbox.paint(graphics);
+                } finally {
+                    graphics.dispose();
+                }
+                Point location = SwingUtilities.convertPoint(checkbox.getParent(), checkbox.getLocation(), input);
+                int iconTop = iconImage.getHeight();
+                int iconBottom = -1;
+                for (int y = 0; y < iconImage.getHeight(); y++) {
+                    for (int x = 0; x < iconImage.getWidth(); x++) {
+                        if ((iconImage.getRGB(x, y) >>> 24) != 0) {
+                            iconTop = Math.min(iconTop, y);
+                            iconBottom = Math.max(iconBottom, y);
+                        }
+                    }
+                }
+                int textTop = textImage.getHeight();
+                int textBottom = -1;
+                int startX = (int) input.modelToView2D(2).getX();
+                for (int y = 0; y < textImage.getHeight(); y++) {
+                    for (int x = startX; x < textImage.getWidth(); x++) {
+                        int rgb = textImage.getRGB(x, y);
+                        if ((rgb & 0x00ffffff) < 0x00808080) {
+                            textTop = Math.min(textTop, y);
+                            textBottom = Math.max(textBottom, y);
+                        }
+                    }
+                }
+                assertTrue(iconBottom >= iconTop && textBottom >= textTop);
+                double iconCenter = location.y + (iconTop + iconBottom) / 2.0;
+                double textCenter = (textTop + textBottom) / 2.0;
+                assertEquals("Checkbox and text centers", textCenter, iconCenter, 2.5);
+            } catch (javax.swing.text.BadLocationException ex) {
+                throw new AssertionError(ex);
+            }
+        });
+    }
+
+    private static BufferedImage paint(JEditorPane input) {
+        input.setSize(400, 100);
+        BufferedImage image = new BufferedImage(400, 100, BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics graphics = image.getGraphics();
+        try {
+            input.paint(graphics);
+        } finally {
+            graphics.dispose();
+        }
+        return image;
+    }
+
+    private static void collectCheckboxes(Component component, List<JCheckBox> boxes) {
+        if (component instanceof JCheckBox checkbox) {
+            boxes.add(checkbox);
+        }
+        if (component instanceof Container container) {
+            for (Component child : container.getComponents()) {
+                collectCheckboxes(child, boxes);
+            }
+        }
+    }
+
     @Test
     public void checklistComponentsPersistToggleAndUndoWithoutSpuriousModelChanges() throws Exception {
         NotesEditorPanel[] panel = new NotesEditorPanel[1];
