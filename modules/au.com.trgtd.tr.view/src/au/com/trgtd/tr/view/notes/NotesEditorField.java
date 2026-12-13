@@ -235,11 +235,13 @@ final class NotesEditorField extends JScrollPane {
         textField.setEnabled(enabled);
         htmlField.setEnabled(enabled);
         updateChecklistEnabled();
+        htmlField.setText(textField.getText());
     }
 
     public void setEditable(boolean editable) {
         textField.setEditable(editable);
         updateChecklistEnabled();
+        htmlField.setText(textField.getText());
     }
 
     @Override
@@ -419,7 +421,7 @@ final class NotesEditorField extends JScrollPane {
             for (int i = 0; i + 1 < text.length(); i++) {
                 char character = text.charAt(i);
                 if ((character == UNCHECKED.charAt(0) || character == CHECKED.charAt(0))
-                        && text.charAt(i + 1) == ' ' && (i == 0 || text.charAt(i - 1) == '\n')) {
+                        && text.charAt(i + 1) == ' ' && isChecklistLineStart(text, i)) {
                     positions.add(i);
                 }
             }
@@ -470,19 +472,42 @@ final class NotesEditorField extends JScrollPane {
         if (!textField.isEnabled() || !textField.isEditable()) {
             return;
         }
+
         try {
             StyledDocument document = (StyledDocument) textField.getDocument();
             int offset = position.getOffset() - 1;
-            String old = document.getText(offset, 1);
-            if ((old.equals(UNCHECKED.substring(0, 1)) || old.equals(CHECKED.substring(0, 1)))
-                    && offset + 1 < document.getLength()
-                    && document.getText(offset + 1, 1).equals(" ")
-                    && (offset == 0 || document.getText(offset - 1, 1).equals("\n"))) {
+            String text = document.getText(0, document.getLength());
+            if (offset < 0 || offset >= text.length()) {
+                LOG.warning("Could not locate checklist item");
+                return;
+            }
+            char old = text.charAt(offset);
+            if ((old == UNCHECKED.charAt(0) || old == CHECKED.charAt(0))
+                    && offset + 1 < text.length() && text.charAt(offset + 1) == ' '
+                    && isChecklistLineStart(text, offset)) {
                 ((AbstractDocument) document).replace(offset, 1,
                         selected ? CHECKED.substring(0, 1) : UNCHECKED.substring(0, 1), null);
             }
         } catch (BadLocationException ex) {
             LOG.log(Level.WARNING, "Could not update checklist item", ex);
+        }
+    }
+
+    private static boolean isChecklistLineStart(String text, int offset) {
+        if (offset == 0) {
+            return true;
+        }
+        return switch (text.charAt(offset - 1)) {
+            case '\n', '\r', '\u0085', '\u2028', '\u2029' -> true;
+            default -> false;
+        };
+    }
+
+    private void togglePreviewChecklistItem(int offset, boolean selected) {
+        try {
+            toggleChecklistItem(textField.getDocument().createPosition(offset + 1), selected);
+        } catch (BadLocationException ex) {
+            LOG.log(Level.WARNING, "Could not locate preview checklist item", ex);
         }
     }
 
@@ -579,7 +604,9 @@ final class NotesEditorField extends JScrollPane {
             super.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
             super.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
             super.setFont(new JTextField().getFont());
-            super.setEditorKitForContentType("text/html", new NotesHtmlEditorKit());
+            super.setEditorKitForContentType("text/html", new NotesHtmlEditorKit(
+                    NotesEditorField.this::togglePreviewChecklistItem,
+                    () -> textField.isEnabled() && textField.isEditable()));
             super.setContentType("text/html");
             super.setEditable(false);
             super.setEnabled(true);

@@ -13,11 +13,18 @@ public class NotesUtilsTest {
     public void checklistMarkersRenderAsCheckboxesOnlyAtLineStarts() {
         String html = NotesUtils.text2html("\u2610 Open\r\n\u2611 Done [https://example.com|Link]\n"
                 + "Text \u2610 literal\n\u2611not a checklist");
-        assertTrue(html.contains("<input type=\"checkbox\"> Open"));
-        assertTrue(html.contains("<input type=\"checkbox\" checked> Done"));
+        assertTrue(html.contains("<input type=\"checkbox\" name=\"0\"> Open"));
+        assertTrue(html.contains("<input type=\"checkbox\" name=\"8\" checked> Done"));
         assertTrue(html.contains("<a href=\"https://example.com\">Link</a>"));
         assertTrue(html.contains("Text \u2610 literal"));
         assertTrue(html.contains("\u2611not a checklist"));
+    }
+
+    @Test
+    public void previewDoesNotTurnRemovedControlCharactersIntoWrongCheckboxes() {
+        String html = NotesUtils.text2html("\u0001\u2610 Not a checklist\n\u2610 Real");
+        assertTrue(html.contains("\u2610 Not a checklist"));
+        assertTrue(html.contains("<input type=\"checkbox\" name=\"19\"> Real"));
     }
 
     @Test

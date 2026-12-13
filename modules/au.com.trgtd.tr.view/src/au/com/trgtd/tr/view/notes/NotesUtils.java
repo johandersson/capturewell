@@ -24,7 +24,9 @@ import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -79,9 +81,10 @@ public class NotesUtils {
                     ? MAX_CHARACTERS - 1 : MAX_CHARACTERS;
             text = text.substring(0, end);
         }
+        String source = text;
         text = StringEscapeUtils.escapeXml10(text);
         text = convertURLs(text);
-        text = renderChecklistMarkers(text);
+        text = renderChecklistMarkers(text, source);
         text = preserveWhitespace(text);
         text = fixProblems(text);
         String notice = truncated ? "<br><i>" + StringEscapeUtils.escapeXml10(
@@ -89,14 +92,41 @@ public class NotesUtils {
         return "<html><body>" + text + notice + "</body></html>";
     }
 
-    private static String renderChecklistMarkers(String text) {
+    private static String renderChecklistMarkers(String text, String source) {
+        // Escaping and link rendering change character offsets, but preserve line order.
+        int[] sourceLines = lineNumbers(source);
+        Map<Integer, Integer> offsets = new HashMap<>();
+        Matcher sourceMarkers = CHECKLIST_MARKER.matcher(source);
+        while (sourceMarkers.find()) {
+            offsets.put(sourceLines[sourceMarkers.start()], sourceMarkers.start());
+        }
+        int[] renderedLines = lineNumbers(text);
         Matcher matcher = CHECKLIST_MARKER.matcher(text);
         StringBuilder html = new StringBuilder();
         while (matcher.find()) {
-            matcher.appendReplacement(html, matcher.group().equals("\u2611")
-                    ? "<input type=\"checkbox\" checked>" : "<input type=\"checkbox\">");
+            Integer offset = offsets.get(renderedLines[matcher.start()]);
+            String replacement = offset != null && source.charAt(offset) == matcher.group().charAt(0)
+                    ? "<input type=\"checkbox\" name=\"" + offset + "\""
+                            + (matcher.group().equals("\u2611") ? " checked>" : ">")
+                    : matcher.group();
+            matcher.appendReplacement(html, replacement);
         }
         return matcher.appendTail(html).toString();
+    }
+
+    private static int[] lineNumbers(String text) {
+        int[] lines = new int[text.length() + 1];
+        int line = 0;
+        for (int i = 0; i < text.length(); i++) {
+            lines[i] = line;
+            char character = text.charAt(i);
+            if (character == '\r' || character == '\n' && (i == 0 || text.charAt(i - 1) != '\r')
+                    || character == '\u0085' || character == '\u2028' || character == '\u2029') {
+                line++;
+            }
+        }
+        lines[text.length()] = line;
+        return lines;
     }
     
     /** Returns searchable note text without the lightweight formatting markers. */

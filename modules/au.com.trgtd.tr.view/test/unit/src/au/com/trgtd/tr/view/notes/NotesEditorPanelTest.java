@@ -24,6 +24,8 @@ import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.UnsupportedLookAndFeelException;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 import org.junit.Test;
@@ -33,16 +35,14 @@ import au.com.trgtd.tr.view.ui.view.NotesView;
 
 public class NotesEditorPanelTest {
     @Test
-    public void previewShowsReadOnlyCheckboxesInAllNotesViews() throws Exception {
+    public void readOnlyNotesViewsShowDisabledCheckboxes() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             TestNotable note = new TestNotable("\u2610 Open\n\u2611 Done");
-            NotesEditorPanel panel = new NotesEditorPanel();
-            panel.setNotable(note);
             NotesViewField field = new NotesViewField();
             field.setNotable(note);
             NotesView view = new NotesView();
             view.setNotable(note);
-            for (JEditorPane preview : List.of(find(panel, JEditorPane.class), field, view)) {
+            for (JEditorPane preview : List.of(field, view)) {
                 paint(preview);
                 List<JCheckBox> boxes = new ArrayList<>();
                 collectCheckboxes(preview, boxes);
@@ -59,6 +59,168 @@ public class NotesEditorPanelTest {
                 assertEquals("\u2610 Open\n\u2611 Done", note.getNotes());
             }
         });
+    }
+
+    @Test
+    public void previewCheckboxesUpdateNotesAndSupportUndoInEditMode() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            TestNotable note = new TestNotable("\u2610 First\nText \u2610 literal\n\u2611 Second");
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.setNotable(note);
+            JEditorPane preview = find(panel, JEditorPane.class);
+            paint(preview);
+            List<JCheckBox> boxes = new ArrayList<>();
+            collectCheckboxes(preview, boxes);
+            assertEquals(2, boxes.size());
+            assertTrue(boxes.get(0).isEnabled());
+            assertTrue(boxes.get(1).isEnabled());
+            boxes.get(1).doClick(0);
+            assertEquals("\u2610 First\nText \u2610 literal\n\u2610 Second", note.getNotes());
+            boxes.get(0).doClick(0);
+            assertEquals("\u2611 First\nText \u2610 literal\n\u2610 Second", note.getNotes());
+            assertFalse(panel.isEditable());
+            panel.setTextMode();
+            JEditorPane input = find(panel, JEditorPane.class);
+            shortcut(input, KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2610 First\nText \u2610 literal\n\u2610 Second", note.getNotes());
+            shortcut(input, KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2611 First\nText \u2610 literal\n\u2610 Second", note.getNotes());
+            panel.setHTMLMode();
+            preview = find(panel, JEditorPane.class);
+            paint(preview);
+            boxes.clear();
+            collectCheckboxes(preview, boxes);
+            assertTrue(boxes.get(0).isSelected());
+            assertFalse(boxes.get(1).isSelected());
+            panel.setEditable(false);
+            paint(preview);
+            boxes.clear();
+            collectCheckboxes(preview, boxes);
+            assertFalse(boxes.get(0).isEnabled());
+            boxes.get(0).doClick(0);
+            assertEquals("\u2611 First\nText \u2610 literal\n\u2610 Second", note.getNotes());
+        });
+    }
+
+    @Test
+    public void previewCheckboxesUpdateUnboundDialogNotes() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.reset("\u2610 Dialog");
+            JEditorPane preview = find(panel, JEditorPane.class);
+            paint(preview);
+            List<JCheckBox> boxes = new ArrayList<>();
+            collectCheckboxes(preview, boxes);
+            boxes.get(0).doClick(0);
+            assertEquals("\u2611 Dialog", panel.getText());
+            panel.setEnabled(false);
+            paint(preview);
+            boxes.clear();
+            collectCheckboxes(preview, boxes);
+            assertFalse(boxes.get(0).isEnabled());
+        });
+    }
+
+    @Test
+    public void previewTracksChangesFromAnotherEditorAndTheSelectedNote() throws Exception {
+        TestNotable first = new TestNotable("Symbols & < >\n\u2610 First");
+        TestNotable second = new TestNotable("\u2611 Second");
+        NotesEditorPanel[] panels = new NotesEditorPanel[2];
+        SwingUtilities.invokeAndWait(() -> {
+            panels[0] = new NotesEditorPanel();
+            panels[1] = new NotesEditorPanel();
+            panels[0].setNotable(first);
+            panels[1].setNotable(first);
+            JEditorPane preview = find(panels[0], JEditorPane.class);
+            paint(preview);
+            List<JCheckBox> boxes = new ArrayList<>();
+            collectCheckboxes(preview, boxes);
+            boxes.get(0).doClick(0);
+        });
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals("Symbols & < >\n\u2611 First", panels[1].getText());
+            panels[0].setNotable(second);
+            JEditorPane preview = find(panels[0], JEditorPane.class);
+            paint(preview);
+            List<JCheckBox> boxes = new ArrayList<>();
+            collectCheckboxes(preview, boxes);
+            boxes.get(0).doClick(0);
+            assertEquals("\u2610 Second", second.getNotes());
+            assertEquals("Symbols & < >\n\u2611 First", first.getNotes());
+        });
+    }
+
+    @Test
+    public void previewChecklistLineSpacingMatchesEditMode() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            javax.swing.LookAndFeel original = UIManager.getLookAndFeel();
+            Object originalFont = UIManager.getDefaults().get("TextField.font");
+            try {
+                for (UIManager.LookAndFeelInfo laf : UIManager.getInstalledLookAndFeels()) {
+                    try {
+                        UIManager.setLookAndFeel(laf.getClassName());
+                    } catch (UnsupportedLookAndFeelException ex) {
+                        continue;
+                    } catch (ReflectiveOperationException ex) {
+                        throw new AssertionError(ex);
+                    }
+                    for (int size : new int[]{10, 12, 16, 20, 24}) {
+                        UIManager.put("TextField.font", new javax.swing.plaf.FontUIResource("Dialog", 0, size));
+                        assertChecklistSpacing(laf.getName() + " font " + size,
+                                "\u2610 First\n\u2611 Second\n\u2610 Third", 400);
+                        assertChecklistSpacing(laf.getName() + " font " + size,
+                                "\u2610 Some longer checklist text that wraps\n"
+                                + "\u2611 Another item with long text that wraps\n\u2610 Third item", 160);
+                        assertChecklistSpacing(laf.getName() + " font " + size,
+                                "\u2610 First\n\n\u2611 Second\n\n\u2610 Third", 400);
+                        assertChecklistSpacing(laf.getName() + " font " + size,
+                                "\u2610 First\nA text line\n\u2611 Second\nA text line\n\u2610 Third", 400);
+                    }
+                }
+            } finally {
+                try {
+                    UIManager.setLookAndFeel(original);
+                    UIManager.put("TextField.font", originalFont);
+                } catch (UnsupportedLookAndFeelException ex) {
+                    throw new AssertionError(ex);
+                }
+            }
+        });
+    }
+
+    private static void assertChecklistSpacing(String lookAndFeel, String text, int width) {
+        NotesEditorPanel panel = new NotesEditorPanel();
+        panel.reset(text);
+        JEditorPane preview = find(panel, JEditorPane.class);
+        List<Integer> previewPositions = checkboxPositions(preview, width);
+        panel.setTextMode();
+        JEditorPane edit = find(panel, JEditorPane.class);
+        List<Integer> editPositions = checkboxPositions(edit, width);
+        assertEquals(3, previewPositions.size());
+        assertEquals(3, editPositions.size());
+        for (int i = 1; i < previewPositions.size(); i++) {
+            int previewGap = previewPositions.get(i) - previewPositions.get(i - 1);
+            int editGap = editPositions.get(i) - editPositions.get(i - 1);
+            assertTrue(lookAndFeel + " edit spacing should be visible: " + editPositions, editGap > 0);
+            assertTrue(lookAndFeel + " preview spacing should be visible: " + previewPositions, previewGap > 0);
+            assertEquals(lookAndFeel + " checkbox spacing at row " + i, editGap, previewGap, 1);
+        }
+    }
+
+    private static List<Integer> checkboxPositions(JEditorPane pane, int width) {
+        pane.setSize(width, 400);
+        BufferedImage image = new BufferedImage(width, 400, BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics graphics = image.getGraphics();
+        try {
+            pane.paint(graphics);
+        } finally {
+            graphics.dispose();
+        }
+        List<JCheckBox> boxes = new ArrayList<>();
+        collectCheckboxes(pane, boxes);
+        return boxes.stream()
+                .map(box -> SwingUtilities.convertPoint(box.getParent(), box.getLocation(), pane).y)
+                .sorted().toList();
     }
 
     @Test
