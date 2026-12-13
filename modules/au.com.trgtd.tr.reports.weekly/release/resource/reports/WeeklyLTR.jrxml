@@ -367,8 +367,9 @@
 	</background>
 	<title splitType="Stretch"/>
 	<pageHeader height="30" splitType="Stretch">
-        <element kind="staticText" bold="true" fontName="DejaVu Sans" fontSize="10.0" height="18" italic="false" key="headingStaticText" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" rotation="None" underline="false" vTextAlign="Bottom" width="108" x="0" y="6">
+        <element kind="staticText" bold="true" fontName="DejaVu Sans" fontSize="10.0" height="18" italic="false" key="headingStaticText" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" rotation="None" underline="false" vTextAlign="Bottom" width="108" x="0" y="6" backcolor="#EEF3F5" mode="Opaque">
             <text><![CDATA[Weekly Review]]></text>
+            <box leftPadding="6"><leftPen lineColor="#517687" lineWidth="2.0"/></box>
         </element>
         <element kind="textField" blankWhenNull="false" bold="true" evaluationTime="Report" fontName="DejaVu Sans" fontSize="10.0" hTextAlign="Right" height="18" key="dateTextField" pattern="EEE dd MMM yyyy" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" positionType="FixRelativeToBottom" vTextAlign="Bottom" width="168" x="383" y="6">
             <expression class="java.util.Date"><![CDATA[$P{paramDate}]]></expression>

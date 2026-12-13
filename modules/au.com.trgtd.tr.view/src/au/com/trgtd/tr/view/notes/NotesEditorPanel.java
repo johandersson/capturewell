@@ -75,7 +75,6 @@ public final class NotesEditorPanel extends JPanel {
 
             @Override
             public void changedUpdate(DocumentEvent event) {
-                notesChanged();
             }
         });
         notesField.addKeyListener(new NotesKeyListener());
@@ -87,7 +86,8 @@ public final class NotesEditorPanel extends JPanel {
         formattingActions = List.of(new FormattingAction("B", "b", "notes.bold"),
                 new FormattingAction("I", "i", "notes.italic"),
                 new FormattingAction("U", "u", "notes.underline"),
-                new BulletAction());
+                new BulletAction(),
+                new ChecklistAction());
         notesField.addPropertyChangeListener("notesLimitRejected", event -> updateCounter(true));
         notesField.addPropertyChangeListener("notesTextMode", event -> updateFormattingActions());
         linkerActionMap = new HashMap<>();
@@ -293,6 +293,20 @@ public final class NotesEditorPanel extends JPanel {
         @Override
         public void actionPerformed(ActionEvent event) {
             notesField.toggleBullets();
+            requestFocusInWindow();
+        }
+    }
+
+    private final class ChecklistAction extends AbstractAction {
+        ChecklistAction() {
+            super("\u2611");
+            putValue(ACTION_COMMAND_KEY, "checklist");
+            putValue(SHORT_DESCRIPTION, NbBundle.getMessage(NotesEditorPanel.class, "notes.checklist"));
+        }
+
+        @Override
+        public void actionPerformed(ActionEvent event) {
+            notesField.toggleChecklist();
             requestFocusInWindow();
         }
     }

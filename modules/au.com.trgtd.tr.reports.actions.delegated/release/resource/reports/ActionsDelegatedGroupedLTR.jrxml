@@ -114,8 +114,9 @@
 	</background>
 	<title splitType="Stretch"/>
 	<pageHeader height="30" splitType="Stretch">
-        <element kind="staticText" bold="true" fontName="DejaVu Sans" fontSize="11.0" height="18" italic="false" key="headingStaticText" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" rotation="None" underline="false" vTextAlign="Bottom" width="200" x="0" y="6">
+        <element kind="staticText" bold="true" fontName="DejaVu Sans" fontSize="11.0" height="18" italic="false" key="headingStaticText" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" rotation="None" underline="false" vTextAlign="Bottom" width="200" x="0" y="6" backcolor="#EEF3F5" mode="Opaque">
             <text><![CDATA[Actions Delegated (grouped)]]></text>
+            <box leftPadding="6"><leftPen lineColor="#517687" lineWidth="2.0"/></box>
         </element>
         <element kind="textField" fontName="DejaVu Sans" fontSize="11.0" height="18" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" vTextAlign="Bottom" width="207" x="203" y="6">
             <expression class="java.lang.String"><![CDATA[$P{paramDateRangeText}]]></expression>

@@ -37,8 +37,9 @@
         <element kind="textField" blankWhenNull="false" bold="true" evaluationTime="Report" fontName="DejaVu Sans" fontSize="10.0" hTextAlign="Right" height="18" key="textField" pattern="EEE dd MMM yyyy" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" positionType="FixRelativeToBottom" vTextAlign="Bottom" width="171" x="361" y="0">
             <expression class="java.util.Date"><![CDATA[new java.util.Date()]]></expression>
         </element>
-        <element kind="textField" bold="true" fontName="DejaVu Sans" fontSize="10.0" height="18" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" vTextAlign="Bottom" width="360" x="1" y="1">
+        <element kind="textField" bold="true" fontName="DejaVu Sans" fontSize="10.0" height="18" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" vTextAlign="Bottom" width="360" x="1" y="1" backcolor="#EEF3F5" mode="Opaque">
             <expression class="java.lang.String"><![CDATA["Someday/Maybe"]]></expression>
+            <box leftPadding="6"><leftPen lineColor="#517687" lineWidth="2.0"/></box>
         </element>
     </pageHeader>
 	<columnHeader splitType="Stretch"/>

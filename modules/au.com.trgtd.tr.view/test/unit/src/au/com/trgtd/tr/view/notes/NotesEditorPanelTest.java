@@ -10,16 +10,203 @@ import java.awt.event.MouseEvent;
 import java.awt.event.ActionEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
+import java.beans.PropertyChangeListener;
+import java.beans.PropertyChangeSupport;
 import java.text.NumberFormat;
 import javax.swing.AbstractButton;
+import javax.swing.JCheckBox;
 import javax.swing.JEditorPane;
 import javax.swing.JLabel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
 import org.junit.Test;
 import static org.junit.Assert.*;
+import tr.model.Item.Notable;
 
 public class NotesEditorPanelTest {
+    @Test
+    public void checklistComponentsPersistToggleAndUndoWithoutSpuriousModelChanges() throws Exception {
+        NotesEditorPanel[] panel = new NotesEditorPanel[1];
+        int[] changesAfterClick = new int[1];
+        TestNotable note = new TestNotable("First\nSecond");
+        SwingUtilities.invokeAndWait(() -> {
+            panel[0] = new NotesEditorPanel();
+            panel[0].setNotable(note);
+            panel[0].setTextMode();
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            input.selectAll();
+            button(panel[0], "checklist").doClick(0);
+            assertEquals("\u2610 First\n\u2610 Second", note.getNotes());
+        });
+        SwingUtilities.invokeAndWait(() -> {
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            JCheckBox first = checkbox(input, 0);
+            assertFalse(first.isSelected());
+            assertFalse(checkbox(input, 8).isSelected());
+            int changes = note.changes;
+            first.doClick(0);
+            assertEquals("\u2611 First\n\u2610 Second", note.getNotes());
+            assertTrue(note.changes > changes);
+            changesAfterClick[0] = note.changes;
+        });
+        SwingUtilities.invokeAndWait(() -> {
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            assertTrue(checkbox(input, 0).isSelected());
+            assertEquals("Rendering must not update the model", changesAfterClick[0], note.changes);
+            int changes = note.changes;
+            panel[0].setHTMLMode();
+            assertFalse(button(panel[0], "checklist").isEnabled());
+            panel[0].setTextMode();
+            assertEquals(changes, note.changes);
+            shortcut(input, KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2610 First\n\u2610 Second", note.getNotes());
+        });
+        SwingUtilities.invokeAndWait(() -> {
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            assertFalse(checkbox(input, 0).isSelected());
+            shortcut(input, KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2611 First\n\u2610 Second", note.getNotes());
+            panel[0].setNotable(null);
+            panel[0].setNotable(note);
+            panel[0].setTextMode();
+            assertTrue(checkbox(find(panel[0], JEditorPane.class), 0).isSelected());
+            panel[0].setEditable(false);
+            assertFalse(checkbox(find(panel[0], JEditorPane.class), 0).isEnabled());
+        });
+    }
+
+    @Test
+    public void checklistEditingContinuesConvertsAndRespectsLimit() throws Exception {
+        NotesEditorPanel[] panel = new NotesEditorPanel[1];
+        SwingUtilities.invokeAndWait(() -> {
+            panel[0] = new NotesEditorPanel();
+            panel[0].reset("\u2611 Done");
+            panel[0].setTextMode();
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            input.setCaretPosition(input.getDocument().getLength());
+            shortcut(input, KeyEvent.VK_ENTER, 0);
+            assertEquals("\u2611 Done\n\u2610 ", panel[0].getText());
+            input.replaceSelection("Next");
+            shortcut(input, KeyEvent.VK_ENTER, 0);
+            shortcut(input, KeyEvent.VK_ENTER, 0);
+            assertEquals("\u2611 Done\n\u2610 Next\n", panel[0].getText());
+        });
+        SwingUtilities.invokeAndWait(() -> {
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            assertTrue(checkbox(input, 0).isSelected());
+            assertFalse(checkbox(input, 7).isSelected());
+            input.select(0, "\u2611 Done\n\u2610 Next".length());
+            button(panel[0], "bullets").doClick(0);
+            assertEquals("\u2022 Done\n\u2022 Next\n", panel[0].getText());
+            button(panel[0], "checklist").doClick(0);
+            assertEquals("\u2610 Done\n\u2610 Next\n", panel[0].getText());
+            button(panel[0], "checklist").doClick(0);
+            assertEquals("Done\nNext\n", panel[0].getText());
+            String full = "x".repeat(NotesUtils.MAX_CHARACTERS);
+            panel[0].reset(full);
+            panel[0].setTextMode();
+            input.select(0, 3);
+            button(panel[0], "checklist").doClick(0);
+            assertEquals(full, panel[0].getText());
+            assertEquals("xxx", input.getSelectedText());
+        });
+    }
+
+    @Test
+    public void typingNearARealCheckboxDoesNotTurnTextIntoAComponent() throws Exception {
+        NotesEditorPanel[] panel = new NotesEditorPanel[1];
+        SwingUtilities.invokeAndWait(() -> {
+            panel[0] = new NotesEditorPanel();
+            panel[0].reset("\u2610 Item");
+            panel[0].setTextMode();
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            assertNotNull(checkbox(input, 0));
+            input.setCaretPosition(1);
+            input.replaceSelection("x");
+            assertEquals("\u2610x Item", panel[0].getText());
+        });
+        SwingUtilities.invokeAndWait(() -> {
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            StyledDocument doc = (StyledDocument) input.getDocument();
+            for (int i = 0; i < doc.getLength(); i++) {
+                assertNull(StyleConstants.getComponent(doc.getCharacterElement(i).getAttributes()));
+            }
+        });
+    }
+
+    @Test
+    public void checklistCheckboxIsEmbeddedInTheEditorView() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.reset("\u2610 Item");
+            panel.setTextMode();
+            JEditorPane input = find(panel, JEditorPane.class);
+            JCheckBox checkbox = checkbox(input, 0);
+            input.setSize(400, 100);
+            BufferedImage image = new BufferedImage(400, 100, BufferedImage.TYPE_INT_ARGB);
+            java.awt.Graphics graphics = image.getGraphics();
+            try {
+                input.paint(graphics);
+            } finally {
+                graphics.dispose();
+            }
+            assertTrue("Checkbox must be an actual child of the editor",
+                    SwingUtilities.isDescendingFrom(checkbox, input));
+        });
+    }
+
+    @Test
+    public void checkboxStillTogglesAfterTextIsInsertedBeforeIt() throws Exception {
+        NotesEditorPanel[] panel = new NotesEditorPanel[1];
+        SwingUtilities.invokeAndWait(() -> {
+            panel[0] = new NotesEditorPanel();
+            panel[0].reset("\u2610 Item");
+            panel[0].setTextMode();
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            input.setCaretPosition(0);
+            input.replaceSelection("Heading\n");
+        });
+        SwingUtilities.invokeAndWait(() -> {
+            JEditorPane input = find(panel[0], JEditorPane.class);
+            checkbox(input, "Heading\n".length()).doClick(0);
+            assertEquals("Heading\n\u2611 Item", panel[0].getText());
+        });
+    }
+
+    private static JCheckBox checkbox(JEditorPane input, int offset) {
+        StyledDocument document = (StyledDocument) input.getDocument();
+        Component component = StyleConstants.getComponent(document.getCharacterElement(offset).getAttributes());
+        assertTrue("Checklist marker must contain a real checkbox", component instanceof JCheckBox);
+        return (JCheckBox) component;
+    }
+
+    private static final class TestNotable implements Notable {
+        private final PropertyChangeSupport support = new PropertyChangeSupport(this);
+        private String notes;
+        private int changes;
+
+        TestNotable(String notes) {
+            this.notes = notes;
+        }
+
+        @Override public String getNotes() { return notes; }
+        @Override public void setNotes(String notes) {
+            String old = this.notes;
+            this.notes = notes;
+            changes++;
+            support.firePropertyChange(PROP_NOTES, old, notes);
+        }
+        @Override public void addPropertyChangeListener(String property, PropertyChangeListener listener) {
+            support.addPropertyChangeListener(property, listener);
+        }
+        @Override public void removePropertyChangeListener(String property, PropertyChangeListener listener) {
+            support.removePropertyChangeListener(property, listener);
+        }
+    }
+
     @Test
     public void formattingButtonsWrapSelectionsAndPreviewUsesSafeFormatting() throws Exception {
         SwingUtilities.invokeAndWait(() -> {

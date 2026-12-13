@@ -77,7 +77,21 @@
                             <fo:table-body>
                                 <fo:table-row>
                                     <fo:table-cell>
-                                        <fo:block>Project Details</fo:block>
+                                        <fo:block border-left-style="solid" border-left-width="2pt" padding-left="6pt">
+                                            <xsl:attribute name="background-color">
+                                                <xsl:choose>
+                                                    <xsl:when test="$colour='false'">#eeeeee</xsl:when>
+                                                    <xsl:otherwise>#EEF3F5</xsl:otherwise>
+                                                </xsl:choose>
+                                            </xsl:attribute>
+                                            <xsl:attribute name="border-left-color">
+                                                <xsl:choose>
+                                                    <xsl:when test="$colour='false'">#666666</xsl:when>
+                                                    <xsl:otherwise>#517687</xsl:otherwise>
+                                                </xsl:choose>
+                                            </xsl:attribute>
+                                            Project Details
+                                        </fo:block>
                                     </fo:table-cell>
                                     <fo:table-cell>
                                         <fo:block text-align="end">

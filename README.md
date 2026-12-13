@@ -45,6 +45,10 @@ macOS). Edit mode shows compact `[b]bold[/b]`, `[i]italic[/i]`, and
 toggle or double-click the preview to edit them inline.
 The bullet button adds or removes bullets on selected lines; Enter continues
 a bulleted list and Enter on an empty bullet ends it.
+The checklist button adds or removes checkboxes on selected lines. In edit mode,
+click a checkbox to save its done state; Enter continues the list with an
+unchecked item, and Enter on an empty item ends it. Checkbox states are stored
+as plain-text `☐ ` and `☑ ` line prefixes for compatibility with existing notes.
 While editing, Ctrl+Z undoes changes and Ctrl+Y redoes them (Command+Z and
 Command+Shift+Z also work on macOS).
 Web and file links continue to work. This is lightweight formatting, not full

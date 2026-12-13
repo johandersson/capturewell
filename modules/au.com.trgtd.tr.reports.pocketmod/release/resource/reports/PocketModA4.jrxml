@@ -818,8 +818,10 @@
     </field>
 	<detail>
         <band height="527">
-            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="0" y="0">
+            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="0" y="0" backcolor="#EEF3F5" mode="Opaque" textAdjust="ScaleFont">
                 <expression class="java.lang.String"><![CDATA[$F{p6l1}]]></expression>
+                <printWhenExpression><![CDATA[$F{p6l1} != null && !$F{p6l1}.isEmpty()]]></printWhenExpression>
+                <box leftPadding="2"><leftPen lineColor="#517687" lineWidth="1.0"/></box>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="0" y="8">
                 <expression class="java.lang.String"><![CDATA[$F{p6l2}]]></expression>
@@ -914,8 +916,10 @@
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="0" y="248">
                 <expression class="java.lang.String"><![CDATA[$F{p6l32}]]></expression>
             </element>
-            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="210" y="0">
+            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="210" y="0" backcolor="#EEF3F5" mode="Opaque" textAdjust="ScaleFont">
                 <expression class="java.lang.String"><![CDATA[$F{p7l1}]]></expression>
+                <printWhenExpression><![CDATA[$F{p7l1} != null && !$F{p7l1}.isEmpty()]]></printWhenExpression>
+                <box leftPadding="2"><leftPen lineColor="#517687" lineWidth="1.0"/></box>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="210" y="8">
                 <expression class="java.lang.String"><![CDATA[$F{p7l2}]]></expression>
@@ -1010,8 +1014,10 @@
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="210" y="248">
                 <expression class="java.lang.String"><![CDATA[$F{p7l32}]]></expression>
             </element>
-            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="419" y="0">
+            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="419" y="0" backcolor="#EEF3F5" mode="Opaque" textAdjust="ScaleFont">
                 <expression class="java.lang.String"><![CDATA[$F{p8l1}]]></expression>
+                <printWhenExpression><![CDATA[$F{p8l1} != null && !$F{p8l1}.isEmpty()]]></printWhenExpression>
+                <box leftPadding="2"><leftPen lineColor="#517687" lineWidth="1.0"/></box>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="419" y="8">
                 <expression class="java.lang.String"><![CDATA[$F{p8l2}]]></expression>
@@ -1106,8 +1112,10 @@
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="192" x="419" y="248">
                 <expression class="java.lang.String"><![CDATA[$F{p8l32}]]></expression>
             </element>
-            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="173" x="629" y="0">
+            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="173" x="629" y="0" backcolor="#EEF3F5" mode="Opaque" textAdjust="ScaleFont">
                 <expression class="java.lang.String"><![CDATA[$F{p1l1}]]></expression>
+                <printWhenExpression><![CDATA[$F{p1l1} != null && !$F{p1l1}.isEmpty()]]></printWhenExpression>
+                <box leftPadding="2"><leftPen lineColor="#517687" lineWidth="1.0"/></box>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="173" x="629" y="8">
                 <expression class="java.lang.String"><![CDATA[$F{p1l2}]]></expression>
@@ -1202,8 +1210,10 @@
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="173" x="629" y="248">
                 <expression class="java.lang.String"><![CDATA[$F{p1l32}]]></expression>
             </element>
-            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="173" x="0" y="518">
+            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="173" x="0" y="518" backcolor="#EEF3F5" mode="Opaque" textAdjust="ScaleFont">
                 <expression class="java.lang.String"><![CDATA[$F{p5l1}]]></expression>
+                <printWhenExpression><![CDATA[$F{p5l1} != null && !$F{p5l1}.isEmpty()]]></printWhenExpression>
+                <box leftPadding="2"><leftPen lineColor="#517687" lineWidth="1.0"/></box>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="173" x="0" y="510">
                 <expression class="java.lang.String"><![CDATA[$F{p5l2}]]></expression>
@@ -1298,8 +1308,10 @@
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="173" x="0" y="272">
                 <expression class="java.lang.String"><![CDATA[$F{p5l32}]]></expression>
             </element>
-            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="192" y="518">
+            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="192" y="518" backcolor="#EEF3F5" mode="Opaque" textAdjust="ScaleFont">
                 <expression class="java.lang.String"><![CDATA[$F{p4l1}]]></expression>
+                <printWhenExpression><![CDATA[$F{p4l1} != null && !$F{p4l1}.isEmpty()]]></printWhenExpression>
+                <box leftPadding="2"><leftPen lineColor="#517687" lineWidth="1.0"/></box>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="192" y="510">
                 <expression class="java.lang.String"><![CDATA[$F{p4l2}]]></expression>
@@ -1394,8 +1406,10 @@
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="192" y="272">
                 <expression class="java.lang.String"><![CDATA[$F{p4l32}]]></expression>
             </element>
-            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="402" y="518">
+            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="402" y="518" backcolor="#EEF3F5" mode="Opaque" textAdjust="ScaleFont">
                 <expression class="java.lang.String"><![CDATA[$F{p3l1}]]></expression>
+                <printWhenExpression><![CDATA[$F{p3l1} != null && !$F{p3l1}.isEmpty()]]></printWhenExpression>
+                <box leftPadding="2"><leftPen lineColor="#517687" lineWidth="1.0"/></box>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="402" y="510">
                 <expression class="java.lang.String"><![CDATA[$F{p3l2}]]></expression>
@@ -1490,8 +1504,10 @@
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="402" y="272">
                 <expression class="java.lang.String"><![CDATA[$F{p3l32}]]></expression>
             </element>
-            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="611" y="518">
+            <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="611" y="518" backcolor="#EEF3F5" mode="Opaque" textAdjust="ScaleFont">
                 <expression class="java.lang.String"><![CDATA[$F{p2l1}]]></expression>
+                <printWhenExpression><![CDATA[$F{p2l1} != null && !$F{p2l1}.isEmpty()]]></printWhenExpression>
+                <box leftPadding="2"><leftPen lineColor="#517687" lineWidth="1.0"/></box>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="6.0" height="8" linkType="None" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="UpsideDown" width="192" x="611" y="510">
                 <expression class="java.lang.String"><![CDATA[$F{p2l2}]]></expression>

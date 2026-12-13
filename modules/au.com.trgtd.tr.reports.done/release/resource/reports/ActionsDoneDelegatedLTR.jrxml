@@ -129,8 +129,9 @@
         <expression><![CDATA[$F{to}]]></expression>
         <groupHeader>
             <band height="13" splitType="Stretch">
-                <element kind="textField" fontName="DejaVu Sans" fontSize="9.0" height="12" key="descrTextField" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" textAdjust="StretchHeight" vTextAlign="Middle" width="552" x="0" y="0">
+                <element kind="textField" fontName="DejaVu Sans" fontSize="9.0" height="12" key="descrTextField" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" textAdjust="StretchHeight" vTextAlign="Middle" width="552" x="0" y="0" backcolor="#EEF3F5" mode="Opaque" bold="true">
                     <expression class="java.lang.String"><![CDATA["Delegated to: " + $F{to}]]></expression>
+                    <box leftPadding="6"><leftPen lineColor="#517687" lineWidth="2.0"/></box>
                 </element>
             </band>
         </groupHeader>

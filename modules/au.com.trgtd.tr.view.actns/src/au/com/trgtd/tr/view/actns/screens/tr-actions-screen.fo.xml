@@ -69,7 +69,8 @@
                             <fo:table-body>
                                 <fo:table-row>
                                     <fo:table-cell>
-                                        <fo:block>
+                                        <fo:block background-color="#eeeeee" border-left-color="#666666"
+                                                  border-left-style="solid" border-left-width="2pt" padding-left="6pt">
                                             <fo:inline><xsl:value-of select="title"/></fo:inline>				
                                         </fo:block>
                                     </fo:table-cell>

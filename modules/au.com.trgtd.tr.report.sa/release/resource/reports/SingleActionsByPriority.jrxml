@@ -65,8 +65,9 @@
 	</background>
 	<title splitType="Stretch"/>
 	<pageHeader height="30" splitType="Stretch">
-        <element kind="staticText" bold="true" fontName="DejaVu Sans" fontSize="10.0" height="18" italic="false" key="headingStaticText" pdfEmbedded="true" pdfFontName="DejaVuSansBold.ttf" underline="false" vTextAlign="Bottom" width="361" x="2" y="6">
+        <element kind="staticText" bold="true" fontName="DejaVu Sans" fontSize="10.0" height="18" italic="false" key="headingStaticText" pdfEmbedded="true" pdfFontName="DejaVuSansBold.ttf" underline="false" vTextAlign="Bottom" width="361" x="2" y="6" backcolor="#EEF3F5" mode="Opaque">
             <text><![CDATA[Single Actions (by Priority)]]></text>
+            <box leftPadding="6"><leftPen lineColor="#517687" lineWidth="2.0"/></box>
         </element>
         <element kind="textField" blankWhenNull="false" bold="true" evaluationTime="Report" fontName="DejaVu Sans" fontSize="10.0" hTextAlign="Right" height="18" key="dateTextField" pattern="EEE dd MMM yyyy" pdfEmbedded="true" pdfFontName="DejaVuSansBold.ttf" positionType="FixRelativeToBottom" vTextAlign="Bottom" width="171" x="364" y="6">
             <expression class="java.util.Date"><![CDATA[new java.util.Date()]]></expression>

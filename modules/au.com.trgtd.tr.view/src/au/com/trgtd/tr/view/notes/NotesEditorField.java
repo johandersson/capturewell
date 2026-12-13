@@ -25,8 +25,14 @@ import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.event.*;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
 import javax.swing.event.DocumentListener;
@@ -35,28 +41,43 @@ import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.DocumentFilter;
 import javax.swing.text.DefaultEditorKit;
-import javax.swing.text.EditorKit;
+import javax.swing.text.Element;
+import javax.swing.text.Position;
+import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
+import javax.swing.text.StyledDocument;
+import javax.swing.text.StyledEditorKit;
 import javax.swing.text.html.HTMLEditorKit;
-import javax.swing.undo.CompoundEdit;
+import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.UndoManager;
 
 final class NotesEditorField extends JScrollPane {
 
     private final static Logger LOG = Logger.getLogger("tr.notes.editor");
     private static final String BULLET = "\u2022 ";
+    private static final String UNCHECKED = "\u2610 ";
+    private static final String CHECKED = "\u2611 ";
     
     public NotesEditorField() {
         super();
         setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_ALWAYS);
         textField = new NotesTextField();
-        textField.getDocument().addUndoableEditListener(event -> {
-            if (!loading) {
-                if (compoundEdit == null) {
-                    undoManager.addEdit(event.getEdit());
-                } else {
-                    compoundEdit.addEdit(event.getEdit());
-                    compoundHasEdits = true;
+        textField.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) {
+                scheduleChecklistRefresh();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent event) {
+                scheduleChecklistRefresh();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent event) {
+                if (!stylingChecklists) {
+                    scheduleChecklistRefresh();
                 }
             }
         });
@@ -70,25 +91,22 @@ final class NotesEditorField extends JScrollPane {
             }
 
             @Override
+            public void remove(FilterBypass bypass, int offset, int length) throws BadLocationException {
+                replace(bypass, offset, length, "", null);
+            }
+
+            @Override
             public void replace(FilterBypass bypass, int offset, int length, String text, AttributeSet attributes)
                     throws BadLocationException {
                 int current = bypass.getDocument().getLength();
                 long updated = (long) current - length + (text == null ? 0 : text.length());
-                if (loading || updated <= NotesUtils.MAX_CHARACTERS || updated <= current) {
-                    if (loading) {
-                        bypass.replace(offset, length, text, attributes);
-                    } else {
-                        compoundEdit = new CompoundEdit();
-                        compoundHasEdits = false;
-                        try {
-                            bypass.replace(offset, length, text, attributes);
-                        } finally {
-                            compoundEdit.end();
-                            if (compoundHasEdits) {
-                                undoManager.addEdit(compoundEdit);
-                            }
-                            compoundEdit = null;
-                        }
+                if (loading || historyChange || updated <= NotesUtils.MAX_CHARACTERS || updated <= current) {
+                    String removed = !loading && !historyChange
+                            ? bypass.getDocument().getText(offset, length) : null;
+                    String inserted = text == null ? "" : text;
+                    bypass.replace(offset, length, text, attributes);
+                    if (removed != null && (!removed.isEmpty() || !inserted.isEmpty())) {
+                        undoManager.addEdit(new TextEdit(offset, removed, inserted));
                     }
                 } else {
                     limitRejected = true;
@@ -110,6 +128,43 @@ final class NotesEditorField extends JScrollPane {
         setHTMLMode();
     }
 
+    // Swing document edits cannot safely undo across later component-attribute changes.
+    private final class TextEdit extends AbstractUndoableEdit {
+        private final int offset;
+        private final String before;
+        private final String after;
+
+        TextEdit(int offset, String before, String after) {
+            this.offset = offset;
+            this.before = before;
+            this.after = after;
+        }
+
+        @Override
+        public void undo() {
+            super.undo();
+            replaceForHistory(offset, after.length(), before);
+        }
+
+        @Override
+        public void redo() {
+            super.redo();
+            replaceForHistory(offset, before.length(), after);
+        }
+    }
+
+    private void replaceForHistory(int offset, int length, String replacement) {
+        historyChange = true;
+        try {
+            ((AbstractDocument) textField.getDocument()).replace(offset, length, replacement, null);
+            textField.setCaretPosition(offset + replacement.length());
+        } catch (BadLocationException ex) {
+            throw new IllegalStateException("Could not restore notes edit", ex);
+        } finally {
+            historyChange = false;
+        }
+    }
+
     private void bindBulletEnter() {
         Action insertBreak = textField.getActionMap().get(DefaultEditorKit.insertBreakAction);
         textField.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "notesBulletBreak");
@@ -124,13 +179,14 @@ final class NotesEditorField extends JScrollPane {
                 int start = text.lastIndexOf('\n', caret - 1) + 1;
                 int end = text.indexOf('\n', caret);
                 end = end < 0 ? text.length() : end;
+                String prefix = linePrefix(text.substring(start, end));
                 if (textField.getSelectionStart() == textField.getSelectionEnd()
-                        && text.startsWith(BULLET, start) && caret >= start + BULLET.length()) {
-                    if (text.substring(start + BULLET.length(), end).isBlank()) {
+                        && !prefix.isEmpty() && caret >= start + prefix.length()) {
+                    if (text.substring(start + prefix.length(), end).isBlank()) {
                         textField.select(start, end);
                         textField.replaceSelection("");
                     } else {
-                        textField.replaceSelection("\n" + BULLET);
+                        textField.replaceSelection("\n" + (prefix.equals(BULLET) ? BULLET : UNCHECKED));
                     }
                 } else {
                     insertBreak.actionPerformed(event);
@@ -179,10 +235,12 @@ final class NotesEditorField extends JScrollPane {
     public void setEnabled(boolean enabled) {
         textField.setEnabled(enabled);
         htmlField.setEnabled(enabled);
+        updateChecklistEnabled();
     }
 
     public void setEditable(boolean editable) {
         textField.setEditable(editable);
+        updateChecklistEnabled();
     }
 
     @Override
@@ -249,6 +307,7 @@ final class NotesEditorField extends JScrollPane {
         loading = true;
         try {
             textField.setText(text);
+            refreshChecklists();
         } finally {
             loading = false;
             undoManager.discardAllEdits();
@@ -279,6 +338,14 @@ final class NotesEditorField extends JScrollPane {
     }
 
     void toggleBullets() {
+        toggleLinePrefix(BULLET);
+    }
+
+    void toggleChecklist() {
+        toggleLinePrefix(UNCHECKED);
+    }
+
+    private void toggleLinePrefix(String target) {
         int selectionStart = textField.getSelectionStart();
         int selectionEnd = textField.getSelectionEnd();
         String text = textField.getText();
@@ -289,7 +356,9 @@ final class NotesEditorField extends JScrollPane {
         String[] lines = text.substring(start, end).split("\n", -1);
         boolean remove = true;
         for (String line : lines) {
-            if (!line.startsWith(BULLET)) {
+            String prefix = linePrefix(line);
+            if (target.equals(BULLET) ? !prefix.equals(BULLET)
+                    : !prefix.equals(UNCHECKED) && !prefix.equals(CHECKED)) {
                 remove = false;
                 break;
             }
@@ -300,21 +369,132 @@ final class NotesEditorField extends JScrollPane {
                 replacement.append('\n');
             }
             String line = lines[i];
-            replacement.append(remove ? line.substring(BULLET.length())
-                    : line.startsWith(BULLET) ? line : BULLET + line);
+            String prefix = linePrefix(line);
+            boolean alreadyTarget = target.equals(BULLET) ? prefix.equals(BULLET)
+                    : prefix.equals(UNCHECKED) || prefix.equals(CHECKED);
+            replacement.append(remove ? line.substring(prefix.length())
+                    : alreadyTarget ? line : target + line.substring(prefix.length()));
         }
         textField.select(start, end);
         limitRejected = false;
         textField.replaceSelection(replacement.toString());
         if (!limitRejected) {
             if (selectionStart == selectionEnd) {
-                int offset = selectionStart - start + (remove ? -BULLET.length() : BULLET.length());
+                String oldPrefix = linePrefix(lines[0]);
+                String newPrefix = linePrefix(replacement.toString());
+                int offset = selectionStart - start - oldPrefix.length() + newPrefix.length();
                 textField.setCaretPosition(start + Math.max(0, Math.min(offset, replacement.length())));
             } else {
                 textField.select(start, start + replacement.length());
             }
         } else {
             textField.select(selectionStart, selectionEnd);
+        }
+    }
+
+    private static String linePrefix(String line) {
+        if (line.startsWith(BULLET)) {
+            return BULLET;
+        }
+        if (line.startsWith(UNCHECKED)) {
+            return UNCHECKED;
+        }
+        return line.startsWith(CHECKED) ? CHECKED : "";
+    }
+
+    private void scheduleChecklistRefresh() {
+        if (!checklistRefreshPending) {
+            checklistRefreshPending = true;
+            SwingUtilities.invokeLater(() -> {
+                checklistRefreshPending = false;
+                refreshChecklists();
+            });
+        }
+    }
+
+    private void refreshChecklists() {
+        StyledDocument document = (StyledDocument) textField.getDocument();
+        try {
+            String text = document.getText(0, document.getLength());
+            Set<Integer> positions = new HashSet<>();
+            for (int i = 0; i + 1 < text.length(); i++) {
+                char character = text.charAt(i);
+                if ((character == UNCHECKED.charAt(0) || character == CHECKED.charAt(0))
+                        && text.charAt(i + 1) == ' ' && (i == 0 || text.charAt(i - 1) == '\n')) {
+                    positions.add(i);
+                }
+            }
+            List<int[]> stale = new ArrayList<>();
+            for (int offset = 0; offset < document.getLength();) {
+                Element element = document.getCharacterElement(offset);
+                int end = Math.min(element.getEndOffset(), document.getLength());
+                Object component = StyleConstants.getComponent(element.getAttributes());
+                if (component != null) {
+                    if (end == offset + 1 && positions.contains(offset)
+                            && component instanceof JCheckBox
+                            && ((JCheckBox) component).isSelected() == (text.charAt(offset) == CHECKED.charAt(0))) {
+                        positions.remove(offset);
+                    } else {
+                        stale.add(new int[]{offset, end - offset});
+                    }
+                }
+                offset = end;
+            }
+            stylingChecklists = true;
+            try {
+                for (int[] range : stale) {
+                    document.setCharacterAttributes(range[0], range[1], SimpleAttributeSet.EMPTY, true);
+                }
+                for (int offset : positions) {
+                    Position position = document.createPosition(offset + 1);
+                    JCheckBox checkbox = new JCheckBox();
+                    checkbox.setOpaque(false);
+                    checkbox.setSelected(text.charAt(offset) == CHECKED.charAt(0));
+                    checkbox.setEnabled(textField.isEnabled() && textField.isEditable());
+                    checkbox.getAccessibleContext().setAccessibleName(
+                            org.openide.util.NbBundle.getMessage(NotesEditorField.class, "notes.checklist.item"));
+                    checkbox.addActionListener(event -> toggleChecklistItem(position, checkbox.isSelected()));
+                    SimpleAttributeSet attributes = new SimpleAttributeSet();
+                    StyleConstants.setComponent(attributes, checkbox);
+                    document.setCharacterAttributes(offset, 1, attributes, true);
+                }
+            } finally {
+                stylingChecklists = false;
+            }
+        } catch (BadLocationException ex) {
+            LOG.log(Level.WARNING, "Could not update checklist controls", ex);
+        }
+    }
+
+    private void toggleChecklistItem(Position position, boolean selected) {
+        if (!textField.isEnabled() || !textField.isEditable()) {
+            return;
+        }
+        try {
+            StyledDocument document = (StyledDocument) textField.getDocument();
+            int offset = position.getOffset() - 1;
+            String old = document.getText(offset, 1);
+            if ((old.equals(UNCHECKED.substring(0, 1)) || old.equals(CHECKED.substring(0, 1)))
+                    && offset + 1 < document.getLength()
+                    && document.getText(offset + 1, 1).equals(" ")
+                    && (offset == 0 || document.getText(offset - 1, 1).equals("\n"))) {
+                ((AbstractDocument) document).replace(offset, 1,
+                        selected ? CHECKED.substring(0, 1) : UNCHECKED.substring(0, 1), null);
+            }
+        } catch (BadLocationException ex) {
+            LOG.log(Level.WARNING, "Could not update checklist item", ex);
+        }
+    }
+
+    private void updateChecklistEnabled() {
+        StyledDocument document = (StyledDocument) textField.getDocument();
+        for (int offset = 0; offset < document.getLength();) {
+            Element element = document.getCharacterElement(offset);
+            Object component = StyleConstants.getComponent(element.getAttributes());
+            if (component instanceof JCheckBox) {
+                ((JCheckBox) component).setEnabled(textField.isEnabled() && textField.isEditable());
+            }
+            offset = Math.min(element.getEndOffset(), document.getLength());
         }
     }
 
@@ -335,16 +515,13 @@ final class NotesEditorField extends JScrollPane {
 
     public class NotesTextField extends JEditorPane {
 
-        private final static String CONTENT_TYPE_TEXT = "text/plain";
-        private final EditorKit editorKitTEXT = createEditorKitForContentType(CONTENT_TYPE_TEXT);
-
         /** Constructs a new instance. */
         public NotesTextField() {
             super();
             super.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
             super.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
             super.setFont(new JTextField().getFont());
-            super.setEditorKitForContentType(CONTENT_TYPE_TEXT, editorKitTEXT);
+            super.setEditorKit(new StyledEditorKit());
             super.setEditable(true);
             super.setBackground(TEXT_BG);
             super.setForeground(TEXT_FG);
@@ -470,10 +647,11 @@ final class NotesEditorField extends JScrollPane {
     private final NotesTextField textField;
     private final NotesHTMLField htmlField;
     private final UndoManager undoManager = new UndoManager();
-    private CompoundEdit compoundEdit;
-    private boolean compoundHasEdits;
     private boolean editing;
     private boolean loading;
+    private boolean historyChange;
     private boolean limitRejected;
+    private boolean stylingChecklists;
+    private boolean checklistRefreshPending;
 
 }

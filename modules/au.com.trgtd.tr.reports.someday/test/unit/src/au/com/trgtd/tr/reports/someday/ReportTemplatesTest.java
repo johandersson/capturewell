@@ -6,11 +6,13 @@ package au.com.trgtd.tr.reports.someday;
 
 import static org.junit.Assert.*;
 
+import java.awt.Color;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -20,9 +22,13 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import javax.xml.parsers.DocumentBuilderFactory;
 import net.sf.jasperreports.engine.JRDataSource;
+import net.sf.jasperreports.engine.JRElement;
 import net.sf.jasperreports.engine.JRField;
 import net.sf.jasperreports.engine.JRPrintElement;
+import net.sf.jasperreports.engine.JRPrintFrame;
 import net.sf.jasperreports.engine.JRPrintText;
+import net.sf.jasperreports.engine.JRStaticText;
+import net.sf.jasperreports.engine.JRTextField;
 import net.sf.jasperreports.engine.JasperExportManager;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
@@ -157,7 +163,76 @@ public class ReportTemplatesTest {
             JasperReport report = (JasperReport) JRLoader.loadObject(path.toFile());
             JasperPrint print = JasperFillManager.fillReport(report, params, data);
             assertFalse(path.toString(), print.getPages().isEmpty());
+            if (!path.getFileName().toString().startsWith("Overdue")) {
+                List<JRPrintText> texts = new ArrayList<>();
+                print.getPages().forEach(page -> collectText(page.getElements(), texts));
+                List<JRPrintText> headings = texts.stream()
+                        .filter(text -> new Color(0xEEF3F5).equals(text.getBackcolor()))
+                        .collect(Collectors.toList());
+                assertFalse("Missing heading accent: " + path, headings.isEmpty());
+                for (JRPrintText heading : headings) {
+                    assertNull("Heading truncated in " + path + ": " + heading.getFullText(),
+                            heading.getTextTruncateIndex());
+                }
+                if (report.getPageHeader() != null) {
+                    for (JRElement element : report.getPageHeader().getElements()) {
+                        if (!new Color(0xEEF3F5).equals(element.getBackcolor())) {
+                            continue;
+                        }
+                        String label = null;
+                        if (element instanceof JRStaticText) {
+                            label = ((JRStaticText) element).getText().strip();
+                        } else if (element instanceof JRTextField) {
+                            String expression = ((JRTextField) element).getExpression().getText().strip();
+                            if (expression.matches("\"[^\"]*\"")) {
+                                label = expression.substring(1, expression.length() - 1);
+                            }
+                        }
+                        if (label != null) {
+                            String expected = label;
+                            assertTrue("Heading clipped in " + path + ": " + expected,
+                                    headings.stream().anyMatch(text -> expected.equals(text.getFullText().strip())));
+                        }
+                    }
+                }
+            }
             assertTrue(path.toString(), JasperExportManager.exportReportToPdf(print).length > 0);
+        }
+    }
+
+    @Test
+    public void pocketModHighlightsOnlyNonEmptyPanelTitles() throws Exception {
+        String title = "Review and plan important actions for tomorrow afternoon and beyond";
+        String xml = "<pages><p1l1>&lt;style isBold=\"true\"&gt;" + title
+                + "&lt;/style&gt;</p1l1><p1l2>First task</p1l2>"
+                + "<p2l1>Second panel</p2l1><p3l1></p3l1></pages>";
+        Path reports = Path.of("..", "au.com.trgtd.tr.reports.pocketmod",
+                "release", "resource", "reports");
+        for (String name : List.of("PocketModA4", "PocketModLTR")) {
+            JRXmlDataSource data = new JRXmlDataSource(
+                    new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), "/pages");
+            JasperPrint print = JasperFillManager.fillReport(
+                    reports.resolve(name + ".jasper").toString(), new HashMap<>(), data);
+            List<JRPrintText> texts = new ArrayList<>();
+            print.getPages().forEach(page -> collectText(page.getElements(), texts));
+            List<JRPrintText> headings = texts.stream()
+                    .filter(text -> new Color(0xEEF3F5).equals(text.getBackcolor()))
+                    .collect(Collectors.toList());
+            assertEquals(name, 2, headings.size());
+            assertTrue(name, headings.stream().anyMatch(text -> text.getFullText().contains(title)));
+            assertTrue(name, headings.stream().anyMatch(text -> "Second panel".equals(text.getFullText())));
+            assertTrue(name, texts.stream().anyMatch(text -> "First task".equals(text.getFullText())));
+            assertTrue(name, JasperExportManager.exportReportToPdf(print).length > 0);
+        }
+    }
+
+    private static void collectText(List<JRPrintElement> elements, List<JRPrintText> texts) {
+        for (JRPrintElement element : elements) {
+            if (element instanceof JRPrintText) {
+                texts.add((JRPrintText) element);
+            } else if (element instanceof JRPrintFrame) {
+                collectText(((JRPrintFrame) element).getElements(), texts);
+            }
         }
     }
 }

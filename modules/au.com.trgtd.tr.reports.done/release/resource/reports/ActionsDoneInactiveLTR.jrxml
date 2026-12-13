@@ -119,8 +119,9 @@
 
 	</background>
 	<pageHeader height="15" splitType="Stretch">
-        <element kind="textField" fontName="DejaVu Sans" fontSize="9.0" height="14" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" vTextAlign="Middle" width="552" x="0" y="0">
+        <element kind="textField" fontName="DejaVu Sans" fontSize="10.0" height="14" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" vTextAlign="Middle" width="552" x="0" y="0" backcolor="#EEF3F5" mode="Opaque" bold="true">
             <expression class="java.lang.String"><![CDATA["Inactive"]]></expression>
+            <box leftPadding="6"><leftPen lineColor="#517687" lineWidth="2.0"/></box>
         </element>
     </pageHeader>
 	<detail>
