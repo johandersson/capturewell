@@ -34,6 +34,7 @@ import javax.swing.text.BadLocationException;
 import javax.swing.text.AbstractDocument;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.DocumentFilter;
+import javax.swing.text.DefaultEditorKit;
 import javax.swing.text.EditorKit;
 import javax.swing.text.html.HTMLEditorKit;
 import javax.swing.undo.CompoundEdit;
@@ -42,6 +43,7 @@ import javax.swing.undo.UndoManager;
 final class NotesEditorField extends JScrollPane {
 
     private final static Logger LOG = Logger.getLogger("tr.notes.editor");
+    private static final String BULLET = "\u2022 ";
     
     public NotesEditorField() {
         super();
@@ -59,6 +61,7 @@ final class NotesEditorField extends JScrollPane {
             }
         });
         bindUndoKeys();
+        bindBulletEnter();
         ((AbstractDocument) textField.getDocument()).setDocumentFilter(new DocumentFilter() {
             @Override
             public void insertString(FilterBypass bypass, int offset, String text, AttributeSet attributes)
@@ -105,6 +108,35 @@ final class NotesEditorField extends JScrollPane {
             }
         });
         setHTMLMode();
+    }
+
+    private void bindBulletEnter() {
+        Action insertBreak = textField.getActionMap().get(DefaultEditorKit.insertBreakAction);
+        textField.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), "notesBulletBreak");
+        textField.getActionMap().put("notesBulletBreak", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                if (!textField.isEnabled() || !textField.isEditable()) {
+                    return;
+                }
+                int caret = textField.getCaretPosition();
+                String text = textField.getText();
+                int start = text.lastIndexOf('\n', caret - 1) + 1;
+                int end = text.indexOf('\n', caret);
+                end = end < 0 ? text.length() : end;
+                if (textField.getSelectionStart() == textField.getSelectionEnd()
+                        && text.startsWith(BULLET, start) && caret >= start + BULLET.length()) {
+                    if (text.substring(start + BULLET.length(), end).isBlank()) {
+                        textField.select(start, end);
+                        textField.replaceSelection("");
+                    } else {
+                        textField.replaceSelection("\n" + BULLET);
+                    }
+                } else {
+                    insertBreak.actionPerformed(event);
+                }
+            }
+        });
     }
 
     private void bindUndoKeys() {
@@ -243,6 +275,46 @@ final class NotesEditorField extends JScrollPane {
         textField.replaceSelection(prefix + content + "[/" + tag + "]");
         if (!limitRejected) {
             textField.select(start + prefix.length(), start + prefix.length() + content.length());
+        }
+    }
+
+    void toggleBullets() {
+        int selectionStart = textField.getSelectionStart();
+        int selectionEnd = textField.getSelectionEnd();
+        String text = textField.getText();
+        int start = text.lastIndexOf('\n', selectionStart - 1) + 1;
+        int lastSelected = selectionEnd > selectionStart ? selectionEnd - 1 : selectionEnd;
+        int end = text.indexOf('\n', lastSelected);
+        end = end < 0 ? text.length() : end;
+        String[] lines = text.substring(start, end).split("\n", -1);
+        boolean remove = true;
+        for (String line : lines) {
+            if (!line.startsWith(BULLET)) {
+                remove = false;
+                break;
+            }
+        }
+        StringBuilder replacement = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            if (i > 0) {
+                replacement.append('\n');
+            }
+            String line = lines[i];
+            replacement.append(remove ? line.substring(BULLET.length())
+                    : line.startsWith(BULLET) ? line : BULLET + line);
+        }
+        textField.select(start, end);
+        limitRejected = false;
+        textField.replaceSelection(replacement.toString());
+        if (!limitRejected) {
+            if (selectionStart == selectionEnd) {
+                int offset = selectionStart - start + (remove ? -BULLET.length() : BULLET.length());
+                textField.setCaretPosition(start + Math.max(0, Math.min(offset, replacement.length())));
+            } else {
+                textField.select(start, start + replacement.length());
+            }
+        } else {
+            textField.select(selectionStart, selectionEnd);
         }
     }
 

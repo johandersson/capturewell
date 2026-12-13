@@ -86,7 +86,8 @@ public final class NotesEditorPanel extends JPanel {
         urlAction = new URLAction();
         formattingActions = List.of(new FormattingAction("B", "b", "notes.bold"),
                 new FormattingAction("I", "i", "notes.italic"),
-                new FormattingAction("U", "u", "notes.underline"));
+                new FormattingAction("U", "u", "notes.underline"),
+                new BulletAction());
         notesField.addPropertyChangeListener("notesLimitRejected", event -> updateCounter(true));
         notesField.addPropertyChangeListener("notesTextMode", event -> updateFormattingActions());
         linkerActionMap = new HashMap<>();
@@ -278,6 +279,20 @@ public final class NotesEditorPanel extends JPanel {
         @Override
         public void actionPerformed(ActionEvent event) {
             notesField.formatSelection(tag);
+            requestFocusInWindow();
+        }
+    }
+
+    private final class BulletAction extends AbstractAction {
+        BulletAction() {
+            super("\u2022");
+            putValue(ACTION_COMMAND_KEY, "bullets");
+            putValue(SHORT_DESCRIPTION, NbBundle.getMessage(NotesEditorPanel.class, "notes.bullets"));
+        }
+
+        @Override
+        public void actionPerformed(ActionEvent event) {
+            notesField.toggleBullets();
             requestFocusInWindow();
         }
     }

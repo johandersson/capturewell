@@ -46,6 +46,96 @@ public class NotesEditorPanelTest {
     }
 
     @Test
+    public void bulletButtonTogglesSelectedLinesAndSupportsUndo() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.reset("First\n\nThird\nLast");
+            assertFalse(button(panel, "bullets").isEnabled());
+            panel.setTextMode();
+            JEditorPane input = find(panel, JEditorPane.class);
+            input.select(0, "First\n\nThird\n".length());
+            button(panel, "bullets").doClick(0);
+            assertEquals("\u2022 First\n\u2022 \n\u2022 Third\nLast", panel.getText());
+            shortcut(input, KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("First\n\nThird\nLast", panel.getText());
+            shortcut(input, KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2022 First\n\u2022 \n\u2022 Third\nLast", panel.getText());
+            input.select(0, "\u2022 First\n\u2022 \n\u2022 Third\n".length());
+            button(panel, "bullets").doClick(0);
+            assertEquals("First\n\nThird\nLast", panel.getText());
+
+            panel.reset("\u2022 Existing\nOther");
+            panel.setTextMode();
+            input.selectAll();
+            button(panel, "bullets").doClick(0);
+            assertEquals("\u2022 Existing\n\u2022 Other", panel.getText());
+            panel.setHTMLMode();
+            assertFalse(button(panel, "bullets").isEnabled());
+            assertTrue(NotesUtils.text2html(panel.getText()).contains("\u2022 Existing<br>\u2022 Other"));
+
+            panel.reset("\u2022 \n\u2022 Second");
+            panel.setTextMode();
+            input.selectAll();
+            button(panel, "bullets").doClick(0);
+            assertEquals("\nSecond", panel.getText());
+            panel.reset("");
+            panel.setTextMode();
+            button(panel, "bullets").doClick(0);
+            assertEquals("\u2022 ", panel.getText());
+            assertEquals(2, input.getCaretPosition());
+        });
+    }
+
+    @Test
+    public void enterContinuesBulletsAndEndsAnEmptyBullet() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.reset("First");
+            panel.setTextMode();
+            JEditorPane input = find(panel, JEditorPane.class);
+            input.setCaretPosition(5);
+            button(panel, "bullets").doClick(0);
+            assertEquals("\u2022 First", panel.getText());
+            shortcut(input, KeyEvent.VK_ENTER, 0);
+            assertEquals("\u2022 First\n\u2022 ", panel.getText());
+            input.replaceSelection("Second");
+            shortcut(input, KeyEvent.VK_ENTER, 0);
+            shortcut(input, KeyEvent.VK_ENTER, 0);
+            assertEquals("\u2022 First\n\u2022 Second\n", panel.getText());
+            shortcut(input, KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2022 First\n\u2022 Second\n\u2022 ", panel.getText());
+            panel.reset("Plain");
+            panel.setTextMode();
+            input.setCaretPosition(5);
+            shortcut(input, KeyEvent.VK_ENTER, 0);
+            assertEquals("Plain\n", panel.getText());
+        });
+    }
+
+    @Test
+    public void bulletsRespectTheNotesLimitWithoutLosingSelection() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotesEditorPanel panel = new NotesEditorPanel();
+            String full = "x".repeat(NotesUtils.MAX_CHARACTERS);
+            panel.reset(full);
+            panel.setTextMode();
+            JEditorPane input = find(panel, JEditorPane.class);
+            input.select(0, 3);
+            button(panel, "bullets").doClick(0);
+            assertEquals(full, panel.getText());
+            assertEquals("xxx", input.getSelectedText());
+            assertTrue(find(panel, JLabel.class).getText().contains("(edit rejected)"));
+
+            panel.reset("\u2022 " + "x".repeat(NotesUtils.MAX_CHARACTERS - 2));
+            panel.setTextMode();
+            input.setCaretPosition(input.getDocument().getLength());
+            shortcut(input, KeyEvent.VK_ENTER, 0);
+            assertEquals(NotesUtils.MAX_CHARACTERS, panel.getText().length());
+            assertTrue(find(panel, JLabel.class).getText().contains("(edit rejected)"));
+        });
+    }
+
+    @Test
     public void typingAndPasteRespectExactLimitWithoutDiscardingTheSelection() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             NotesEditorPanel panel = new NotesEditorPanel();

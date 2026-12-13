@@ -40,6 +40,7 @@ ThinkingRock. See [LICENSE](LICENSE).
 - The About window keeps its ocean image unobscured and offers expandable
   credits and technical information, including the loaded JasperReports version.
 - Clicking the About window's ocean creates a fading ripple.
+- Notes editors support bulleted lists.
 - The Help menu links to the Capturewell GitHub repository.
 - Help summarizes key licenses; the README links to third-party license
   information.
