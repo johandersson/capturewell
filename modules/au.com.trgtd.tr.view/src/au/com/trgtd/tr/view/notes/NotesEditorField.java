@@ -193,7 +193,7 @@ final class NotesEditorField extends JScrollPane {
                     return;
                 }
                 int caret = textField.getCaretPosition();
-                String text = textField.getText();
+                String text = documentText();
                 int start = text.lastIndexOf('\n', caret - 1) + 1;
                 int end = text.indexOf('\n', caret);
                 end = end < 0 ? text.length() : end;
@@ -254,13 +254,13 @@ final class NotesEditorField extends JScrollPane {
         textField.setEnabled(enabled);
         htmlField.setEnabled(enabled);
         updateChecklistEnabled();
-        htmlField.setText(textField.getText());
+        htmlField.setText(documentText());
     }
 
     public void setEditable(boolean editable) {
         textField.setEditable(editable);
         updateChecklistEnabled();
-        htmlField.setText(textField.getText());
+        htmlField.setText(documentText());
     }
 
     boolean canEditNotes() {
@@ -304,7 +304,7 @@ final class NotesEditorField extends JScrollPane {
     public void setHTMLMode() {
         final Point p = getViewport().getViewPosition();
 
-        htmlField.setText(textField.getText());
+        htmlField.setText(documentText());
         setViewportView(htmlField);
         boolean previous = editing;
         editing = false;
@@ -327,6 +327,15 @@ final class NotesEditorField extends JScrollPane {
         return textField.getText();
     }
 
+    private String documentText() {
+        // Swing's serialized text can expand line endings, unlike document offsets.
+        try {
+            return textField.getDocument().getText(0, textField.getDocument().getLength());
+        } catch (BadLocationException ex) {
+            throw new IllegalStateException("Could not read notes document", ex);
+        }
+    }
+
     public void setText(String text) {
         loading = true;
         try {
@@ -337,7 +346,7 @@ final class NotesEditorField extends JScrollPane {
             undoManager.discardAllEdits();
         }
         if (isHTMLMode()) {
-            htmlField.setText(text);
+            htmlField.setText(documentText());
         }
     }
 
@@ -373,7 +382,7 @@ final class NotesEditorField extends JScrollPane {
         if (!canEditNotes()) {
             return;
         }
-        String text = textField.getText();
+        String text = documentText();
         String updated = NotesUtils.setChecklistCompletion(text, completed);
         if (updated == text) {
             return;
@@ -395,7 +404,7 @@ final class NotesEditorField extends JScrollPane {
     private void toggleLinePrefix(String target) {
         int selectionStart = textField.getSelectionStart();
         int selectionEnd = textField.getSelectionEnd();
-        String text = textField.getText();
+        String text = documentText();
         int start = text.lastIndexOf('\n', selectionStart - 1) + 1;
         int lastSelected = selectionEnd > selectionStart ? selectionEnd - 1 : selectionEnd;
         int end = text.indexOf('\n', lastSelected);
@@ -574,7 +583,7 @@ final class NotesEditorField extends JScrollPane {
             textField.insert(text);
         } else {
             textField.append(text);
-            htmlField.setText(textField.getText());
+            htmlField.setText(documentText());
         }
     }
 
@@ -618,14 +627,14 @@ final class NotesEditorField extends JScrollPane {
         }
 
         public void append(String string) {
-            insert(string, getText().length());
+            insert(string, getDocument().getLength());
         }
         
         private void insert(String string, int caretPos) {
             if (string == null || string.length() == 0) {
                 return;
             }
-            String text = getText();
+            String text = documentText();
             if (caretPos > 0 && !Character.isWhitespace(text.charAt(caretPos - 1))) {
                 string = " " + string;
             }

@@ -29,6 +29,7 @@ import javax.swing.UIManager;
 import javax.swing.UnsupportedLookAndFeelException;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
+import javax.swing.text.DefaultEditorKit;
 import org.junit.Test;
 import static org.junit.Assert.*;
 import tr.model.Item.Notable;
@@ -119,6 +120,61 @@ public class NotesEditorPanelTest {
             boxes.clear();
             collectCheckboxes(preview, boxes);
             assertFalse(boxes.get(0).isEnabled());
+        });
+    }
+
+    @Test
+    public void checklistChangesUseDocumentOffsetsWithWindowsLineEndings() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.reset("\u2610 First\n\u2610 Second\n\u2611 Third");
+            panel.setTextMode();
+            JEditorPane edit = find(panel, JEditorPane.class);
+            edit.getDocument().putProperty(DefaultEditorKit.EndOfLineStringProperty, "\r\n");
+            panel.setHTMLMode();
+            JEditorPane preview = find(panel, JEditorPane.class);
+            paint(preview);
+            List<JCheckBox> boxes = new ArrayList<>();
+            collectCheckboxes(preview, boxes);
+            boxes.get(1).doClick(0);
+            assertEquals("\u2610 First\r\n\u2611 Second\r\n\u2611 Third", panel.getText());
+            checklistMenuItem(panel, 1).doClick(0);
+            assertEquals("\u2610 First\r\n\u2610 Second\r\n\u2610 Third", panel.getText());
+            panel.setTextMode();
+            edit = find(panel, JEditorPane.class);
+            shortcut(edit, KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2610 First\r\n\u2611 Second\r\n\u2611 Third", panel.getText());
+            checklistMenuItem(panel, 0).doClick(0);
+            assertEquals("\u2611 First\r\n\u2611 Second\r\n\u2611 Third", panel.getText());
+        });
+    }
+
+    @Test
+    public void windowsLineEndingChecklistChangesPersistAcrossNoteSelection() throws Exception {
+        TestNotable note = new TestNotable("\u2610 First\r\n\u2610 Second\r\n\u2611 Third");
+        SwingUtilities.invokeAndWait(() -> {
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.setNotable(note);
+            panel.setTextMode();
+            find(panel, JEditorPane.class).getDocument()
+                    .putProperty(DefaultEditorKit.EndOfLineStringProperty, "\r\n");
+            panel.setHTMLMode();
+            JEditorPane preview = find(panel, JEditorPane.class);
+            paint(preview);
+            List<JCheckBox> boxes = new ArrayList<>();
+            collectCheckboxes(preview, boxes);
+            boxes.get(2).doClick(0);
+            assertEquals("\u2610 First\r\n\u2610 Second\r\n\u2610 Third", note.getNotes());
+            checklistMenuItem(panel, 0).doClick(0);
+            assertEquals("\u2611 First\r\n\u2611 Second\r\n\u2611 Third", note.getNotes());
+            panel.setNotable(null);
+            panel.setNotable(note);
+            assertEquals(note.getNotes(), panel.getText());
+            paint(find(panel, JEditorPane.class));
+            boxes.clear();
+            collectCheckboxes(find(panel, JEditorPane.class), boxes);
+            assertEquals(3, boxes.size());
+            assertTrue(boxes.stream().allMatch(JCheckBox::isSelected));
         });
     }
 
