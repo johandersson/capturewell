@@ -2,4 +2,5 @@
 <!DOCTYPE map PUBLIC "-//Sun Microsystems Inc.//DTD JavaHelp Map Version 2.0//EN" "http://java.sun.com/products/javahelp/map_2_0.dtd">
 <map version="2.0">
     <mapID target="tr.view.collect" url="collect.html"/>
+    <mapID target="tr.view.notes" url="notes.html"/>
 </map>

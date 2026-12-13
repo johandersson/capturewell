@@ -1,5 +1,5 @@
-[![License](https://img.shields.io/github/license/johandersson/tr-pc)](LICENSE)
-[![Build](https://img.shields.io/github/actions/workflow/status/johandersson/tr-pc/build.yml?branch=main)](https://github.com/johandersson/tr-pc/actions?query=branch%3Amain)
+[![License](https://img.shields.io/github/license/johandersson/capturewell)](LICENSE)
+[![Build](https://img.shields.io/github/actions/workflow/status/johandersson/capturewell/build.yml?branch=main)](https://github.com/johandersson/capturewell/actions?query=branch%3Amain)
 
 # Capturewell 1.0
 
@@ -29,6 +29,8 @@ Main changes in 2026:
   historical events
 - Manually import events from a connected Google Calendar
 - Archive historical calendar events
+- Edit notes inline with formatting, bullets and checklists
+- Plan and capture work from the dashboard
 - Self-contained Windows and Linux packages that need no installed Java
 - Runs on Java 27 and NetBeans Platform 31
 - Much faster startup and faster review tabs and calendar
@@ -41,8 +43,9 @@ See [CHANGELOG.md](CHANGELOG.md) for all important changes.
 Notes editors provide **B**, **I**, and **U** buttons for bold, italic, and
 underline. Select text and click a button, or use Ctrl+B/I/U (Command+B/I/U on
 macOS). Edit mode shows compact `[b]bold[/b]`, `[i]italic[/i]`, and
-`[u]underlined[/u]` markers. Notes open in preview mode; use the Edit/View
-toggle or double-click the preview to edit them inline.
+`[u]underlined[/u]` markers. Most notes open in preview mode; use the Edit/View
+toggle or double-click the preview to edit them inline. Inbox item dialogs and
+Inbox processing start in edit mode.
 The bullet button adds or removes bullets on selected lines; Enter continues
 a bulleted list and Enter on an empty bullet ends it.
 The checklist button adds or removes checkboxes on selected lines. In edit mode,

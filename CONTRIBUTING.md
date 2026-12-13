@@ -1,11 +1,11 @@
 # Contributing
 
-Thank you for helping improve ThinkingRock. Please follow the
+Thank you for helping improve Capturewell. Please follow the
 [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Where to contribute
 
-This repository is the [johandersson/tr-pc fork](https://github.com/johandersson/tr-pc),
+This repository is the [johandersson/capturewell fork](https://github.com/johandersson/capturewell),
 not the [upstream project](https://github.com/thinkingrock-gtd/tr-pc). Open issues
 and pull requests against the repository you intend to change. When referring
 to an upstream issue here, use its full URL or `thinkingrock-gtd/tr-pc#number`.

@@ -2,4 +2,7 @@
 <!DOCTYPE index PUBLIC "-//Sun Microsystems Inc.//DTD JavaHelp Index Version 2.0//EN" "http://java.sun.com/products/javahelp/index_2_0.dtd">
 <index version="2.0">
     <indexitem text="Inbox" target="tr.view.collect"/>
+    <indexitem text="Notes" target="tr.view.notes"/>
+    <indexitem text="Checklists" target="tr.view.notes"/>
+    <indexitem text="Bulleted lists" target="tr.view.notes"/>
 </index>

@@ -14,16 +14,30 @@
             <b>File &gt; Import &gt; iCalendar Events</b> and select an <code>.ics</code> file.
             A popup lets you import or skip historical events (those scheduled before today),
             or cancel the import. Skipping history keeps all of today's events, including
-            earlier times today, and future events. The choice also applies to individual
-            recurring occurrences and days of multi-day all-day events.
+            earlier times today, and future events, including individual days of multi-day events.
             Imported events are stored as scheduled actions. Timed events retain their start time
             and duration, while all-day events appear in the all-day sections of the calendar.
-            Recurring events are imported from one year before the import date through five years
-            after it. Importing the same occurrences again does not create duplicates.
+            A recurring series starts with an upcoming occurrence rather than importing its
+            historical occurrences. Importing the same events again does not create duplicates.
+        </p>
+        <p>
+            For Google Calendar, choose <b>File &gt; Google Calendar &gt; Connect Account</b>
+            and grant read-only calendar access. Then choose <b>Import Events</b> and select
+            calendars to import events from today through one year ahead. Import is manual:
+            later changes or deletions in Google Calendar do not update existing actions.
+            Disconnect removes the local connection; revoke access in your Google Account
+            if you also want to remove the authorization there.
+        </p>
+        <p>
+            Imported recurring series keep one unfinished scheduled action. Completing it
+            creates the next occurrence using the original calendar rule, including exceptions
+            and time zones. Future occurrences also appear in the calendar and dashboard.
+            Manage the rule in the source calendar; <b>Modify Recurrence</b> can remove it
+            locally. Keep the import marker in the action's notes for duplicate detection.
         </p>
         <p>You can select which type of action you want to export and whether they should appear as
-            calendar events or as To Do items. Please note that as of writing (30 March 09) Google Calendar
-            does no have To Do item functionality.
+            calendar events or as To Do items. Support for To Do items depends on the
+            calendar application receiving the exported file.
         </p>
         <p>
             Please also note that the priority attribute is only set for To Do items.  You will need to specify a mapping

@@ -136,6 +136,8 @@ ThinkingRock. See [LICENSE](LICENSE).
 
 ### Improvements
 
+- Updated in-app help for notes, calendar imports, search and the dashboard,
+  and refreshed project links and help navigation for Capturewell.
 - Dashboard action and project rows show a small rounded square in their area's
   background color, with the area of focus name on hover. No square is shown for None,
   the default white background or a transparent color.
