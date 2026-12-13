@@ -5,7 +5,7 @@
     <property name="dst.dir" location="dist"/>       
     <property name="jre.dir" value="${pkg.dir}/jre1.8.0"/>            
     <property name="app.version" value="1.0"/>
-    <property name="app.title"   value="Mind Like Water"/>
+    <property name="app.title"   value="Capturewell"/>
     <property name="app.name"    value="trgtd"/>        
     <property name="app.id"      value="au.com.trgtd.tr"/>        
     <property name="app.icns"    value="${pkg.dir}/${app.name}.icns"/>        

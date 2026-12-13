@@ -1,9 +1,9 @@
 [![License](https://img.shields.io/github/license/johandersson/tr-pc)](LICENSE)
 [![Build](https://img.shields.io/github/actions/workflow/status/johandersson/tr-pc/build.yml?branch=main)](https://github.com/johandersson/tr-pc/actions?query=branch%3Amain)
 
-# Mind Like Water 1.0
+# Capturewell 1.0
 
-Mind Like Water is a desktop application for managing tasks and projects using the
+Capturewell is a desktop application for managing tasks and projects using the
 Getting Things Done methodology.
 
 > **This is a fork.** It is a modified version of
@@ -267,7 +267,7 @@ The About dialog (*Help > About*) shows the same attribution.
 
 ## License
 
-Mind Like Water and the ThinkingRock code it builds on are free software:
+Capturewell and the ThinkingRock code it builds on are free software:
 you can redistribute it and/or modify it under the terms of the GNU General
 Public License as published by the Free Software Foundation, either version 3
 of the License, or (at your option) any later version. See [LICENSE](LICENSE).
@@ -278,9 +278,8 @@ FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
 details.
 
 For bundled third-party software, see the
-[license inventory and outstanding verification gaps](modules/au.com.trgtd.tr.appl/javahelp/au/com/trgtd/tr/appl/docs/third-party-licenses.html).
-The same information is available in Help under **Third-party licenses**.
-The inventory is not yet a complete redistribution compliance audit.
+[license information](docs/third-party-licenses.html).
+A brief summary is available in Help under **Third-party licenses**.
 
 The JavaHelp runtime is distributed under GPL v2 with the Classpath Exception.
 Its license is included as `META-INF/LICENSE.javahelp` in the packaged NetBeans

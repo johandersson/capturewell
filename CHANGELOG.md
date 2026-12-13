@@ -10,9 +10,10 @@ All changes listed below are Copyright (C) 2026 Johan Andersson and are
 licensed under the GNU General Public License v3.0 or later, like the rest of
 ThinkingRock. See [LICENSE](LICENSE).
 
-## Mind Like Water 1.0 (2026)
+## Capturewell 1.0 (2026)
 
-- Renamed this ThinkingRock fork to Mind Like Water and refreshed its artwork.
+- Renamed this ThinkingRock fork from Mind Like Water to Capturewell and
+  refreshed its artwork.
 - Removed the old Australian website address from report footers.
 - Inbox item dialogs and Inbox processing start notes in edit mode; other notes
   editors still start in preview mode.
@@ -38,8 +39,10 @@ ThinkingRock. See [LICENSE](LICENSE).
 - Single-clicking a project folder expands it; double-click still edits it.
 - The About window keeps its ocean image unobscured and offers expandable
   credits and technical information, including the loaded JasperReports version.
-- Help and the README link to a third-party license inventory, including
-  outstanding verification gaps.
+- Clicking the About window's ocean creates a fading ripple.
+- The Help menu links to the Capturewell GitHub repository.
+- Help summarizes key licenses; the README links to third-party license
+  information.
 - Quick Add can capture action and Inbox item notes in parentheses.
 - Action deletion confirmations show the affected actions and their details.
 - Dashboard links use a subtle hover highlight without changing fonts, preventing

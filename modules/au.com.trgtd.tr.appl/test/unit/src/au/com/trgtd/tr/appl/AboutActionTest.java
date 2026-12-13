@@ -7,6 +7,7 @@ package au.com.trgtd.tr.appl;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.jar.JarFile;
@@ -43,7 +44,8 @@ public class AboutActionTest {
             JTextArea text = (JTextArea) find(content, "about.details.text");
             JToggleButton toggle = (JToggleButton) find(content, "about.toggle");
 
-            assertTrue(summary.getText().contains("Mind Like Water 1.0"));
+            assertTrue(summary.getText().contains("Capturewell 1.0"));
+            assertTrue(summary.getText().contains("To have a mind like water"));
             assertTrue(summary.getText().contains("fork of ThinkingRock"));
             assertTrue(summary.getY() + summary.getHeight() <= image.getY());
             assertEquals(0, image.getComponentCount());
@@ -106,6 +108,34 @@ public class AboutActionTest {
     }
 
     @Test
+    public void clickingTheOceanCreatesATemporaryRippleOnlyInsideTheImage() throws Exception {
+        JPanel[] image = new JPanel[1];
+        BufferedImage[] original = new BufferedImage[1];
+        SwingUtilities.invokeAndWait(() -> {
+            JPanel content = AboutAction.createContent(new JButton("Close"), () -> "details");
+            image[0] = (JPanel) find(content, "about.image");
+            image[0].setSize(800, 410);
+            original[0] = render(image[0]);
+
+            click(image[0], 10, 200, MouseEvent.BUTTON1);
+            assertEquals(0, differentPixels(original[0], render(image[0])));
+            click(image[0], 400, 200, MouseEvent.BUTTON3);
+            assertEquals(0, differentPixels(original[0], render(image[0])));
+            click(image[0], 400, 200, MouseEvent.BUTTON1);
+            assertTrue(differentPixels(original[0], render(image[0])) > 0);
+        });
+
+        Thread.sleep(1700);
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(0, differentPixels(original[0], render(image[0])));
+            click(image[0], 400, 200, MouseEvent.BUTTON1);
+            assertTrue(differentPixels(original[0], render(image[0])) > 0);
+            image[0].removeNotify();
+            assertEquals(0, differentPixels(original[0], render(image[0])));
+        });
+    }
+
+    @Test
     public void expandingAndCollapsingResizesTheDialogWithoutCoveringTheImage() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless());
         SwingUtilities.invokeAndWait(() -> {
@@ -152,5 +182,33 @@ public class AboutActionTest {
                 layout(nested);
             }
         }
+    }
+
+    private static void click(JPanel panel, int x, int y, int button) {
+        panel.dispatchEvent(new MouseEvent(panel, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(),
+                0, x, y, 1, false, button));
+    }
+
+    private static BufferedImage render(JPanel panel) {
+        BufferedImage image = new BufferedImage(panel.getWidth(), panel.getHeight(), BufferedImage.TYPE_INT_RGB);
+        var graphics = image.createGraphics();
+        try {
+            panel.paint(graphics);
+        } finally {
+            graphics.dispose();
+        }
+        return image;
+    }
+
+    private static int differentPixels(BufferedImage first, BufferedImage second) {
+        int different = 0;
+        for (int y = 0; y < first.getHeight(); y++) {
+            for (int x = 0; x < first.getWidth(); x++) {
+                if (first.getRGB(x, y) != second.getRGB(x, y)) {
+                    different++;
+                }
+            }
+        }
+        return different;
     }
 }

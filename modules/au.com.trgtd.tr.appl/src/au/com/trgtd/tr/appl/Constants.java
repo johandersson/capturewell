@@ -34,7 +34,7 @@ public class Constants {
     /**
      * Application title
      */
-    public static final String TITLE = "Mind Like Water";
+    public static final String TITLE = "Capturewell";
     /**
      * String value for the company.
      */

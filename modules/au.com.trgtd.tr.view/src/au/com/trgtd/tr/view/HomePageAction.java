@@ -20,26 +20,30 @@ package au.com.trgtd.tr.view;
 import au.com.trgtd.tr.resource.Icons;
 import au.com.trgtd.tr.runtime.Open;
 import java.awt.event.ActionEvent;
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
+import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
-import org.openide.util.Lookup;
+import org.openide.util.Exceptions;
 import org.openide.util.NbBundle;
-import org.openide.util.Utilities;
 
 /**
- * Action for opening the TR home page.
+ * Action for opening the Capturewell project page.
  *
  * @author Jeremy Moore
  */
 public class HomePageAction extends AbstractAction {
-    
+    private final Consumer<URL> opener;
+
     public HomePageAction() {
-        this(Utilities.actionsGlobalContext());
+        this(Open::open);
     }
     
-    private HomePageAction(Lookup context) {
-        putValue(Action.NAME, NbBundle.getMessage(getClass(), "HomePage_Action")); //NOI18N
+    HomePageAction(Consumer<URL> opener) {
+        this.opener = opener;
+        putValue(Action.NAME, NbBundle.getMessage(getClass(), "CapturewellHomePage_Action")); //NOI18N
         putValue(SMALL_ICON, Icons.Web);
     }
     
@@ -51,8 +55,9 @@ public class HomePageAction extends AbstractAction {
     @Override
     public void actionPerformed(ActionEvent e) {
         try {
-            Open.open(new URL("https://trgtd.com.au"));
-        } catch (Exception ex) {
+            opener.accept(URI.create("https://github.com/johandersson/tr-pc").toURL());
+        } catch (MalformedURLException ex) {
+            Exceptions.printStackTrace(ex);
         }
     }
     

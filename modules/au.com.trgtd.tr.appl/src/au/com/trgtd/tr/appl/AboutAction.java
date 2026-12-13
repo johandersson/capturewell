@@ -8,19 +8,26 @@
  */
 package au.com.trgtd.tr.appl;
 
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.GraphicsConfiguration;
+import java.awt.Graphics2D;
 import java.awt.Insets;
 import java.awt.KeyboardFocusManager;
 import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.ActionEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.geom.Ellipse2D;
 import java.io.File;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -37,6 +44,7 @@ import javax.swing.JTextArea;
 import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import net.sf.jasperreports.engine.JasperReport;
 import org.openide.modules.ModuleInfo;
 import org.openide.modules.Places;
@@ -77,20 +85,7 @@ public final class AboutAction extends AbstractAction {
         summary.setName("about.summary");
         content.add(summary, BorderLayout.NORTH);
 
-        JPanel image = new JPanel() {
-            private final ImageIcon ocean = new ImageIcon(AboutAction.class.getResource("about-ocean.jpg"));
-
-            @Override
-            protected void paintComponent(Graphics graphics) {
-                super.paintComponent(graphics);
-                double scale = Math.min((double) getWidth() / ocean.getIconWidth(),
-                        (double) getHeight() / ocean.getIconHeight());
-                int width = (int) Math.round(ocean.getIconWidth() * scale);
-                int height = (int) Math.round(ocean.getIconHeight() * scale);
-                graphics.drawImage(ocean.getImage(), (getWidth() - width) / 2,
-                        (getHeight() - height) / 2, width, height, this);
-            }
-        };
+        JPanel image = new OceanPanel();
         image.setName("about.image");
         image.setPreferredSize(new Dimension(620, 410));
         content.add(image, BorderLayout.CENTER);
@@ -132,6 +127,83 @@ public final class AboutAction extends AbstractAction {
         footer.add(buttons, BorderLayout.SOUTH);
         content.add(footer, BorderLayout.SOUTH);
         return content;
+    }
+
+    private static final class OceanPanel extends JPanel {
+        private static final long RIPPLE_NANOS = 1_500_000_000L;
+        private final ImageIcon ocean = new ImageIcon(AboutAction.class.getResource("about-ocean.jpg"));
+        private long startedAt;
+        private int rippleX;
+        private int rippleY;
+        private final Timer timer = new Timer(33, event -> {
+            if (System.nanoTime() - startedAt >= RIPPLE_NANOS) {
+                ((Timer) event.getSource()).stop();
+            }
+            repaint();
+        });
+
+        OceanPanel() {
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent event) {
+                    if (SwingUtilities.isLeftMouseButton(event) && imageBounds().contains(event.getPoint())) {
+                        rippleX = event.getX();
+                        rippleY = event.getY();
+                        startedAt = System.nanoTime();
+                        timer.restart();
+                        repaint();
+                    }
+                }
+            });
+        }
+
+        private Rectangle imageBounds() {
+            double scale = Math.min((double) getWidth() / ocean.getIconWidth(),
+                    (double) getHeight() / ocean.getIconHeight());
+            int width = (int) Math.round(ocean.getIconWidth() * scale);
+            int height = (int) Math.round(ocean.getIconHeight() * scale);
+            return new Rectangle((getWidth() - width) / 2, (getHeight() - height) / 2, width, height);
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            super.paintComponent(graphics);
+            Rectangle bounds = imageBounds();
+            graphics.drawImage(ocean.getImage(), bounds.x, bounds.y, bounds.width, bounds.height, this);
+            if (!timer.isRunning()) {
+                return;
+            }
+            double progress = Math.min(1.0, (double) (System.nanoTime() - startedAt) / RIPPLE_NANOS);
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.clip(bounds);
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                for (int ring = 0; ring < 3; ring++) {
+                    double phase = progress - ring * 0.12;
+                    if (phase < 0) {
+                        continue;
+                    }
+                    double radius = 8 + phase * 110;
+                    int alpha = (int) (90 * (1 - progress));
+                    g.setStroke(new BasicStroke(2f));
+                    g.setColor(new Color(15, 60, 75, alpha));
+                    g.draw(new Ellipse2D.Double(rippleX - radius, rippleY - radius * 0.32 + 2,
+                            radius * 2, radius * 0.64));
+                    g.setStroke(new BasicStroke(1.3f));
+                    g.setColor(new Color(235, 250, 255, alpha));
+                    g.draw(new Ellipse2D.Double(rippleX - radius, rippleY - radius * 0.32,
+                            radius * 2, radius * 0.64));
+                }
+            } finally {
+                g.dispose();
+            }
+        }
+
+        @Override
+        public void removeNotify() {
+            timer.stop();
+            super.removeNotify();
+        }
     }
 
     private static void fitOnScreen(Window window) {

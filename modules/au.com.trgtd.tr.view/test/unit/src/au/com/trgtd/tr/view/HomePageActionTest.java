@@ -17,6 +17,9 @@
  */
 package au.com.trgtd.tr.view;
 
+import java.net.URL;
+import java.util.concurrent.atomic.AtomicReference;
+import javax.swing.Action;
 import static org.junit.Assert.*;
 import org.junit.Test;
 
@@ -26,5 +29,16 @@ public class HomePageActionTest {
     public void testIsEnabled() {
         HomePageAction instance = new HomePageAction();
         assertTrue(instance.isEnabled());
+    }
+
+    @Test
+    public void opensCapturewellRepository() {
+        AtomicReference<URL> opened = new AtomicReference<>();
+        HomePageAction action = new HomePageAction(opened::set);
+
+        assertEquals("Capturewell on GitHub", action.getValue(Action.NAME));
+        action.actionPerformed(null);
+        assertNotNull(opened.get());
+        assertEquals("https://github.com/johandersson/tr-pc", opened.get().toExternalForm());
     }
 }

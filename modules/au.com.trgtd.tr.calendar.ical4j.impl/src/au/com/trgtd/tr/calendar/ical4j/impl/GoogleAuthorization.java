@@ -306,7 +306,7 @@ final class GoogleAuthorization {
 
     private static void reply(Socket socket, boolean success) throws IOException {
         byte[] body = (success ? "Authorization received. You can close this window."
-                : "Authorization failed. Return to Mind Like Water.").getBytes(StandardCharsets.UTF_8);
+                : "Authorization failed. Return to Capturewell.").getBytes(StandardCharsets.UTF_8);
         OutputStream out = socket.getOutputStream();
         out.write(("HTTP/1.1 " + (success ? "200 OK" : "400 Bad Request")
                 + "\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\n"
