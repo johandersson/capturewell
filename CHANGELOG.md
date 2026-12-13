@@ -45,6 +45,7 @@ ThinkingRock. See [LICENSE](LICENSE).
 - Notes editors support bulleted lists.
 - Notes editors support checklists with clickable, aligned checkboxes in edit
   and preview modes, and saved completion states.
+- A checklist dropdown can mark all items in a note done or not done.
 - The Help menu links to the Capturewell GitHub repository.
 - Help summarizes key licenses; the README links to third-party license
   information.

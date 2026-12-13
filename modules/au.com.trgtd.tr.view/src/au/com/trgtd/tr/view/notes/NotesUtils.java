@@ -47,6 +47,21 @@ public class NotesUtils {
     private static final Pattern LINK_SEGMENTS = Pattern.compile(
             "\\[/?[biu]\\]|\\[[^\\[\\]]+\\]|(?:(?!\\[/?[biu]\\])\\S)++");
     private static final Pattern CHECKLIST_MARKER = Pattern.compile("(?m)^[\u2610\u2611](?= )");
+
+    static String setChecklistCompletion(String text, boolean completed) {
+        Matcher matcher = CHECKLIST_MARKER.matcher(text);
+        char target = completed ? '\u2611' : '\u2610';
+        StringBuilder updated = null;
+        while (matcher.find()) {
+            if (text.charAt(matcher.start()) != target) {
+                if (updated == null) {
+                    updated = new StringBuilder(text);
+                }
+                updated.setCharAt(matcher.start(), target);
+            }
+        }
+        return updated == null ? text : updated.toString();
+    }
     
     private final static String[] SCHEMES = {
         "http://",

@@ -105,7 +105,7 @@ final class NotesEditorField extends JScrollPane {
                     String inserted = text == null ? "" : text;
                     bypass.replace(offset, length, text, attributes);
                     if (removed != null && (!removed.isEmpty() || !inserted.isEmpty())) {
-                        undoManager.addEdit(new TextEdit(offset, removed, inserted));
+                        undoManager.addEdit(new TextEdit(offset, removed, inserted, batchChange));
                     }
                 } else {
                     limitRejected = true;
@@ -132,36 +132,55 @@ final class NotesEditorField extends JScrollPane {
         private final int offset;
         private final String before;
         private final String after;
+        private final boolean batched;
 
-        TextEdit(int offset, String before, String after) {
+        TextEdit(int offset, String before, String after, boolean batched) {
             this.offset = offset;
             this.before = before;
             this.after = after;
+            this.batched = batched;
         }
 
         @Override
         public void undo() {
             super.undo();
-            replaceForHistory(offset, after.length(), before);
+            replaceForHistory(offset, after.length(), before, batched);
         }
 
         @Override
         public void redo() {
             super.redo();
-            replaceForHistory(offset, before.length(), after);
+            replaceForHistory(offset, before.length(), after, batched);
         }
     }
 
-    private void replaceForHistory(int offset, int length, String replacement) {
+    private void replaceForHistory(int offset, int length, String replacement, boolean batched) {
         historyChange = true;
         try {
-            ((AbstractDocument) textField.getDocument()).replace(offset, length, replacement, null);
+            replaceText(offset, length, replacement, batched);
             textField.setCaretPosition(offset + replacement.length());
         } catch (BadLocationException ex) {
             throw new IllegalStateException("Could not restore notes edit", ex);
         } finally {
             historyChange = false;
         }
+    }
+
+    private void replaceText(int offset, int length, String replacement, boolean batched)
+            throws BadLocationException {
+        batchChange = batched;
+        try {
+            ((AbstractDocument) textField.getDocument()).replace(offset, length, replacement, null);
+        } finally {
+            batchChange = false;
+        }
+        if (batched) {
+            firePropertyChange("notesBatchChange", false, true);
+        }
+    }
+
+    boolean isBatchChange() {
+        return batchChange;
     }
 
     private void bindBulletEnter() {
@@ -242,6 +261,10 @@ final class NotesEditorField extends JScrollPane {
         textField.setEditable(editable);
         updateChecklistEnabled();
         htmlField.setText(textField.getText());
+    }
+
+    boolean canEditNotes() {
+        return textField.isEnabled() && textField.isEditable();
     }
 
     @Override
@@ -344,6 +367,29 @@ final class NotesEditorField extends JScrollPane {
 
     void toggleChecklist() {
         toggleLinePrefix(UNCHECKED);
+    }
+
+    void setAllChecklistItemsCompleted(boolean completed) {
+        if (!canEditNotes()) {
+            return;
+        }
+        String text = textField.getText();
+        String updated = NotesUtils.setChecklistCompletion(text, completed);
+        if (updated == text) {
+            return;
+        }
+        int dot = textField.getCaret().getDot();
+        int mark = textField.getCaret().getMark();
+        try {
+            replaceText(0, text.length(), updated, true);
+            textField.getCaret().setDot(mark);
+            textField.getCaret().moveDot(dot);
+            if (isHTMLMode()) {
+                setHTMLMode();
+            }
+        } catch (BadLocationException ex) {
+            LOG.log(Level.WARNING, "Could not update checklist items", ex);
+        }
     }
 
     private void toggleLinePrefix(String target) {
@@ -677,6 +723,7 @@ final class NotesEditorField extends JScrollPane {
     private boolean editing;
     private boolean loading;
     private boolean historyChange;
+    private boolean batchChange;
     private boolean limitRejected;
     private boolean stylingChecklists;
     private boolean checklistRefreshPending;

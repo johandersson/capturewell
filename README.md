@@ -53,6 +53,7 @@ preview mode, click a checkbox to save its done state; Enter continues the
 list with an unchecked item, and Enter on an empty item ends it. Checkbox states are stored
 as plain-text `☐ ` and `☑ ` line prefixes for compatibility with existing notes.
 Read-only note views show disabled checkboxes.
+The checklist dropdown marks all items done or not done in the current note.
 While editing, Ctrl+Z undoes changes and Ctrl+Y redoes them (Command+Z and
 Command+Shift+Z also work on macOS).
 Web and file links continue to work. This is lightweight formatting, not full

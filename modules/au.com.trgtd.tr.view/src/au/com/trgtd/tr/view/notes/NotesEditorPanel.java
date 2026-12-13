@@ -27,6 +27,7 @@ import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Insets;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusListener;
 import java.awt.event.KeyAdapter;
@@ -90,6 +91,7 @@ public final class NotesEditorPanel extends JPanel {
                 new ChecklistAction());
         notesField.addPropertyChangeListener("notesLimitRejected", event -> updateCounter(true));
         notesField.addPropertyChangeListener("notesTextMode", event -> updateFormattingActions());
+        notesField.addPropertyChangeListener("notesBatchChange", event -> notesChanged());
         linkerActionMap = new HashMap<>();
         linkersLookup = Lookup.getDefault().lookupResult(NotesLinker.class);
         linkers = linkersLookup.allInstances();
@@ -201,6 +203,27 @@ public final class NotesEditorPanel extends JPanel {
                 button.setFont(button.getFont().deriveFont(Font.ITALIC));
             }
         }
+        JPopupMenu checklistMenu = new JPopupMenu();
+        checklistMenu.add(new AbstractAction(NbBundle.getMessage(NotesEditorPanel.class, "notes.checklist.all.done")) {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                notesField.setAllChecklistItemsCompleted(true);
+            }
+        });
+        checklistMenu.add(new AbstractAction(NbBundle.getMessage(NotesEditorPanel.class, "notes.checklist.all.notdone")) {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                notesField.setAllChecklistItemsCompleted(false);
+            }
+        });
+        checklistBulkButton.setActionCommand("checklistBulk");
+        checklistBulkButton.setMargin(new Insets(0, 0, 0, 0));
+        checklistBulkButton.setToolTipText(NbBundle.getMessage(NotesEditorPanel.class, "notes.checklist.all"));
+        checklistBulkButton.getAccessibleContext().setAccessibleName(checklistBulkButton.getToolTipText());
+        checklistBulkButton.setComponentPopupMenu(checklistMenu);
+        checklistBulkButton.addActionListener(event ->
+                checklistMenu.show(checklistBulkButton, 0, checklistBulkButton.getHeight()));
+        tb.add(checklistBulkButton);
         tb.add(urlAction);
         tb.add(fileAction);
         tb.add(dateAction);
@@ -462,7 +485,7 @@ public final class NotesEditorPanel extends JPanel {
 
     private void notesChanged() {
         updateCounter(false);
-        if (!updatingNotes && notable != null) {
+        if (!updatingNotes && !notesField.isBatchChange() && notable != null) {
             notable.setNotes(getText());
         }
     }
@@ -510,11 +533,13 @@ public final class NotesEditorPanel extends JPanel {
             button.setEnabled(enabled);
         }
         super.setEnabled(enabled);
+        checklistBulkButton.setEnabled(enabled && notesField.canEditNotes());
         updateFormattingActions();
     }
 
     public void setEditable(boolean editable) {
         notesField.setEditable(editable);
+        checklistBulkButton.setEnabled(isEnabled() && notesField.canEditNotes());
     }
 
     /** Sets text mode. */
@@ -564,6 +589,7 @@ public final class NotesEditorPanel extends JPanel {
     private final Action timeAction;
     private final JToolBar toolbar;
     private final List<Action> formattingActions;
+    private final JButton checklistBulkButton = new JButton("\u2611\u25BE");
     private final JLabel counter = new JLabel();
     private Notable notable;
     private boolean updatingNotes;

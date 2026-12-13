@@ -22,6 +22,7 @@ import javax.swing.AbstractButton;
 import javax.swing.JCheckBox;
 import javax.swing.JEditorPane;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
@@ -119,6 +120,73 @@ public class NotesEditorPanelTest {
             collectCheckboxes(preview, boxes);
             assertFalse(boxes.get(0).isEnabled());
         });
+    }
+
+    @Test
+    public void checklistMenuUpdatesAllItemsInPreviewAndUndoRestoresThem() throws Exception {
+        TestNotable note = new TestNotable("\u2610 First\n\u2611 Second\nText \u2610 literal\n\u2610 Third");
+        SwingUtilities.invokeAndWait(() -> {
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.setNotable(note);
+            AbstractButton bulk = button(panel, "checklistBulk");
+            assertTrue(bulk.isEnabled());
+            assertTrue(bulk.getFontMetrics(bulk.getFont()).stringWidth(bulk.getText())
+                    + bulk.getInsets().left + bulk.getInsets().right <= bulk.getPreferredSize().width);
+            checklistMenuItem(panel, 0).doClick(0);
+            assertEquals("\u2611 First\n\u2611 Second\nText \u2610 literal\n\u2611 Third", note.getNotes());
+            assertEquals("Bulk changes should publish one complete note", 1, note.changes);
+            checklistMenuItem(panel, 0).doClick(0);
+            assertEquals("An unchanged checklist must not publish an edit", 1, note.changes);
+            assertFalse(panel.isEditable());
+            JEditorPane preview = find(panel, JEditorPane.class);
+            paint(preview);
+            List<JCheckBox> boxes = new ArrayList<>();
+            collectCheckboxes(preview, boxes);
+            assertEquals(3, boxes.size());
+            assertTrue(boxes.stream().allMatch(JCheckBox::isSelected));
+            panel.setTextMode();
+            JEditorPane edit = find(panel, JEditorPane.class);
+            shortcut(edit, KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2610 First\n\u2611 Second\nText \u2610 literal\n\u2610 Third", note.getNotes());
+            assertEquals("Undo should publish one complete note", 2, note.changes);
+            shortcut(edit, KeyEvent.VK_Y, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2611 First\n\u2611 Second\nText \u2610 literal\n\u2611 Third", note.getNotes());
+            assertEquals("Redo should publish one complete note", 3, note.changes);
+            edit.select(2, 5);
+            checklistMenuItem(panel, 1).doClick(0);
+            assertEquals("\u2610 First\n\u2610 Second\nText \u2610 literal\n\u2610 Third", note.getNotes());
+            assertEquals(2, edit.getSelectionStart());
+            assertEquals(5, edit.getSelectionEnd());
+            shortcut(edit, KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK);
+            assertEquals("\u2611 First\n\u2611 Second\nText \u2610 literal\n\u2611 Third", note.getNotes());
+        });
+    }
+
+    @Test
+    public void checklistMenuPreservesLongNotesAndRespectsReadOnly() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            String text = "\u2610 First\n" + "x".repeat(NotesUtils.MAX_CHARACTERS) + "\n\u2610 Last";
+            NotesEditorPanel panel = new NotesEditorPanel();
+            panel.reset(text);
+            checklistMenuItem(panel, 0).doClick(0);
+            assertEquals("\u2611 First\n" + "x".repeat(NotesUtils.MAX_CHARACTERS) + "\n\u2611 Last",
+                    panel.getText());
+            panel.setEditable(false);
+            assertFalse(button(panel, "checklistBulk").isEnabled());
+            checklistMenuItem(panel, 1).doClick(0);
+            assertTrue(panel.getText().startsWith("\u2611 First"));
+            panel.setEditable(true);
+            panel.setEnabled(false);
+            assertFalse(button(panel, "checklistBulk").isEnabled());
+            panel.setEnabled(true);
+            panel.reset("No checklist");
+            checklistMenuItem(panel, 0).doClick(0);
+            assertEquals("No checklist", panel.getText());
+        });
+    }
+
+    private static JMenuItem checklistMenuItem(NotesEditorPanel panel, int index) {
+        return (JMenuItem) button(panel, "checklistBulk").getComponentPopupMenu().getComponent(index);
     }
 
     @Test
