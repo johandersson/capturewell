@@ -22,6 +22,7 @@ ThinkingRock. See [LICENSE](LICENSE).
 
 ### New features
 
+- Weekly reports highlight overdue section headings for easier scanning.
 - **Google Calendar import.** Connect an account and manually import upcoming
   events from one or more selected calendars. Google and iCalendar imports
   create recurring actions that generate their next occurrence on completion,

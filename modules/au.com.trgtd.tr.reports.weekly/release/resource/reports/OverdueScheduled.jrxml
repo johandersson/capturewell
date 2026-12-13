@@ -130,8 +130,9 @@
 
 	</background>
 	<pageHeader height="22" splitType="Stretch">
-        <element kind="textField" bold="true" fontName="DejaVu Sans" fontSize="9.0" height="14" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" vTextAlign="Middle" width="532" x="3" y="6">
+        <element kind="textField" backcolor="#FBEFEC" bold="true" fontName="DejaVu Sans" fontSize="10.0" height="14" mode="Opaque" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBold.ttf" vTextAlign="Middle" width="532" x="3" y="6">
             <expression class="java.lang.String"><![CDATA["Overdue Scheduled"]]></expression>
+            <box leftPadding="6"><leftPen lineColor="#A44532" lineWidth="2.0"/></box>
         </element>
     </pageHeader>
 	<detail>
