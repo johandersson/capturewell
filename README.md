@@ -44,8 +44,8 @@ Notes editors provide **B**, **I**, and **U** buttons for bold, italic, and
 underline. Select text and click a button, or use Ctrl+B/I/U (Command+B/I/U on
 macOS). Edit mode shows compact `[b]bold[/b]`, `[i]italic[/i]`, and
 `[u]underlined[/u]` markers. Most notes open in preview mode; use the Edit/View
-toggle or double-click the preview to edit them inline. Inbox item dialogs and
-Inbox processing start in edit mode.
+toggle or double-click the preview to edit them inline. Inbox item dialogs,
+Inbox processing, and the Add Reference Items dialog start in edit mode.
 The bullet button adds or removes bullets on selected lines; Enter continues
 a bulleted list and Enter on an empty bullet ends it.
 The checklist button adds or removes checkboxes on selected lines. In edit or

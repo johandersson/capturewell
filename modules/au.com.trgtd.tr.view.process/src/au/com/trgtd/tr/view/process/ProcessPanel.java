@@ -70,7 +70,11 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.text.JTextComponent;
 import net.miginfocom.swing.MigLayout;
 import org.openide.util.NbBundle;
 import org.openide.util.Utilities;
@@ -90,9 +94,11 @@ import tr.model.future.Future;
 import tr.model.goals.ctrl.GoalCtrl;
 import tr.model.goals.ctrl.GoalsCtrlLookup;
 import tr.model.goals.ctrl.LevelCtrl;
+import tr.model.goals.ctrl.LevelsCtrlLookup;
 import tr.model.information.Information;
 import tr.model.project.Project;
 import tr.model.thought.Thought;
+import tr.model.thought.ProcessingDraft;
 import tr.model.topic.Topic;
 import tr.model.util.Manager;
 import tr.model.util.delegation.DelegationData;
@@ -122,6 +128,7 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         thoughtManager.addObserver(this);
         initPanel();
         initModel();
+        installDraftListeners();
     }
 
     private void enableFields(boolean b) {
@@ -378,8 +385,190 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
 
     @Override
     public void removeNotify() {
+        saveDraft();
         removeListeners();
         super.removeNotify();
+    }
+
+    private final Timer draftTimer = new Timer(500, event -> saveDraft());
+    private boolean loadingDraft;
+    private boolean draftPending;
+    private final Observer delegationDraftObserver = (observable, argument) -> {
+        if (SwingUtilities.isEventDispatchThread()) {
+            scheduleDraftSave();
+        } else {
+            SwingUtilities.invokeLater(this::scheduleDraftSave);
+        }
+    };
+
+    private void installDraftListeners() {
+        draftTimer.setRepeats(false);
+        DocumentListener textListener = new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent event) { scheduleDraftSave(); }
+            @Override
+            public void removeUpdate(DocumentEvent event) { scheduleDraftSave(); }
+            @Override
+            public void changedUpdate(DocumentEvent event) { scheduleDraftSave(); }
+        };
+        for (JTextComponent field : new JTextComponent[]{thoughtText, descrField, successText, newProjectField}) {
+            field.getDocument().addDocumentListener(textListener);
+        }
+        notesField.addChangeListener(event -> scheduleDraftSave());
+        notesFieldNA.addChangeListener(event -> scheduleDraftSave());
+        for (JComboBox<?> combo : new JComboBox<?>[]{topicCombo, contextCombo, timeCombo,
+                energyCombo, priorityCombo, statusCombo, delegateCombo, goalLevelCombo}) {
+            combo.addActionListener(event -> scheduleDraftSave());
+        }
+        for (javax.swing.AbstractButton button : new javax.swing.AbstractButton[]{
+                actionableYesRadioButton, actionableNoRadioButton, deleteRadioButton,
+                somedayRadioButton, referenceRadioButton, goalRadioButton,
+                doneCheckBox, newProjectCheck, addToProjectCheck}) {
+            button.addActionListener(event -> scheduleDraftSave());
+        }
+        for (DateField field : new DateField[]{tickleDateField, dueDateField, startDateField,
+                scheduledDateField, followupField, doneDateField, createdDateField}) {
+            field.addPropertyChangeListener("value", event -> scheduleDraftSave());
+        }
+        scheduledHourSpinner.addChangeListener(event -> scheduleDraftSave());
+        scheduledMinuteSpinner.addChangeListener(event -> scheduleDraftSave());
+        durationHourSpinner.addChangeListener(event -> scheduleDraftSave());
+        durationMinuteSpinner.addChangeListener(event -> scheduleDraftSave());
+        if (delegateCombo.getEditor().getEditorComponent() instanceof JTextComponent editor) {
+            editor.getDocument().addDocumentListener(textListener);
+        }
+    }
+
+    private void scheduleDraftSave() {
+        if (!loadingDraft && thought != null) {
+            draftPending = true;
+            draftTimer.start();
+        }
+    }
+
+    void saveDraft() {
+        draftTimer.stop();
+        if (loadingDraft || !draftPending) {
+            return;
+        }
+        draftPending = false;
+        if (thought == null || thought.isProcessed() || action == null) {
+            return;
+        }
+        loadingDraft = true;
+        try {
+            updateDraft();
+        } finally {
+            loadingDraft = false;
+        }
+    }
+
+    private void updateDraft() {
+        thought.setDescription(thoughtText.getText());
+        thought.setTopic((Topic) topicCombo.getSelectedItem());
+        ProcessingDraft draft = new ProcessingDraft();
+        draft.action = action;
+        draft.delegationOriginalAction = delegationResponse ? delegationOriginalActionCopy : null;
+        draft.recurrenceProject = recurrenceProject;
+        draft.actionable = actionableYesRadioButton.isSelected();
+        draft.notActionableChoice = deleteRadioButton.isSelected() ? "delete"
+                : referenceRadioButton.isSelected() ? "reference"
+                : goalRadioButton.isSelected() ? "goal" : "someday";
+        draft.notes = draft.actionable ? notesField.getText() : notesFieldNA.getText();
+        draft.success = successText.getText();
+        draft.description = descrField.getText();
+        draft.context = (Context) contextCombo.getSelectedItem();
+        draft.time = (Value) timeCombo.getSelectedItem();
+        draft.energy = (Value) energyCombo.getSelectedItem();
+        draft.priority = (Value) priorityCombo.getSelectedItem();
+        StatusEnum status = (StatusEnum) statusCombo.getSelectedItem();
+        draft.status = status == null ? null : status.name();
+        draft.dueDate = dueDateField.getDate();
+        draft.startDate = startDateField.getDate();
+        draft.scheduledDate = scheduledDateField.getDate();
+        draft.scheduledHour = scheduledHourSpinner.getVal();
+        draft.scheduledMinute = scheduledMinuteSpinner.getVal();
+        draft.durationHour = durationHourSpinner.getVal();
+        draft.durationMinute = durationMinuteSpinner.getVal();
+        Object delegate = delegateCombo.isEditable()
+                ? delegateCombo.getEditor().getItem() : delegateCombo.getSelectedItem();
+        if (delegate instanceof Actor actor) {
+            draft.delegateId = actor.getID();
+        } else if (delegate instanceof String name) {
+            draft.delegateName = name;
+        }
+        draft.followupDate = followupField.getDate();
+        draft.done = doneCheckBox.isSelected();
+        draft.doneDate = doneDateField.getDate();
+        draft.createdDate = createdDateField.getDate();
+        draft.newProject = newProjectCheck.isSelected();
+        draft.newProjectDescription = newProjectField.getText();
+        draft.addToProject = addToProjectCheck.isSelected();
+        draft.project = addToProject;
+        draft.tickleDate = tickleDateField.getDate();
+        LevelCtrl level = (LevelCtrl) goalLevelCombo.getSelectedItem();
+        draft.goalLevelId = level == null ? null : level.getID();
+        draft.supergoalId = supergoal == null ? null : supergoal.getID();
+        thought.setProcessingDraft(draft);
+    }
+
+    private void restoreDraft(ProcessingDraft draft) {
+        successText.setText(draft.success);
+        descrField.setText(draft.description);
+        contextCombo.setSelectedItem(draft.context);
+        timeCombo.setSelectedItem(draft.time);
+        energyCombo.setSelectedItem(draft.energy);
+        priorityCombo.setSelectedItem(draft.priority);
+        if (draft.status != null) {
+            statusCombo.setSelectedItem(StatusEnum.valueOf(draft.status));
+        }
+        dueDateField.setDate(draft.dueDate);
+        startDateField.setDate(draft.startDate);
+        scheduledDateField.setDate(draft.scheduledDate);
+        scheduledHourSpinner.setVal(draft.scheduledHour);
+        scheduledMinuteSpinner.setVal(draft.scheduledMinute);
+        durationHourSpinner.setVal(draft.durationHour);
+        durationMinuteSpinner.setVal(draft.durationMinute);
+        if (draft.delegateId != null) {
+            delegateCombo.setSelectedItem(ActorUtils.instance().getActor(draft.delegateId));
+        } else if (draft.delegateName != null) {
+            delegateCombo.setSelectedItem(draft.delegateName);
+        }
+        followupField.setDate(draft.followupDate);
+        doneCheckBox.setSelected(draft.done);
+        doneDateField.setDate(draft.doneDate);
+        createdDateField.setDate(draft.createdDate);
+        newProjectCheck.setSelected(draft.newProject);
+        newProjectField.setText(draft.newProjectDescription);
+        newProjectActionPerformed(null);
+        addToProject = draft.project;
+        addToProjectCheck.setSelected(draft.addToProject);
+        addToProjectField.setText(addToProject == null ? "" : addToProject.getDescription());
+        addToProjectActionPerformed(null);
+        tickleDateField.setDate(draft.tickleDate);
+        goalLevelCombo.setSelectedItem(draft.goalLevelId == null ? null
+                : LevelsCtrlLookup.getLevelsCtrl().getLevel(draft.goalLevelId));
+        supergoal = draft.supergoalId == null ? null
+                : GoalsCtrlLookup.getGoalsCtrl().getGoalCtrl(draft.supergoalId);
+        superGoalText.setText(supergoal == null ? "" : supergoal.getDescr());
+        switch (draft.notActionableChoice) {
+            case "delete" -> deleteRadioButton.setSelected(true);
+            case "reference" -> referenceRadioButton.setSelected(true);
+            case "goal" -> goalRadioButton.setSelected(true);
+            default -> somedayRadioButton.setSelected(true);
+        }
+        notesField.reset(draft.notes);
+        notesFieldNA.reset(draft.notes);
+        notesField.setTextMode();
+        notesFieldNA.setTextMode();
+        recurrenceButton.setText(action.getRecurrence() == null ? LBL_CREATE : LBL_MODIFY);
+        actionableYesRadioButton.setSelected(draft.actionable);
+        actionableNoRadioButton.setSelected(!draft.actionable);
+        if (draft.actionable) {
+            changedToActionable();
+        } else {
+            changedToNotActionable();
+        }
     }
     
     private ActionListener actionListenerThoughtTopic;
@@ -421,11 +610,17 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         thoughtText.addFocusListener(focusListenerThoughtText);
 
         actionableYesListener = (ActionEvent arg0) -> {
+            if (!notesField.getText().equals(notesFieldNA.getText())) {
+                notesField.setText(notesFieldNA.getText());
+            }
             changedToActionable();
         };
         actionableYesRadioButton.addActionListener(actionableYesListener);
 
         actionableNoListener = (ActionEvent arg0) -> {
+            if (!notesFieldNA.getText().equals(notesField.getText())) {
+                notesFieldNA.setText(notesField.getText());
+            }
             changedToNotActionable();
         };
         actionableNoRadioButton.addActionListener(actionableNoListener);
@@ -590,11 +785,6 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         } else {
             descrField.requestFocusInWindow();
         }
-        // transfer notes
-        if (!notesField.getText().equals(notesFieldNA.getText())) {
-            notesField.setText(notesFieldNA.getText());
-        }
-
         SystemAction.get(ProcessAddAction.class).setEnabled(thought != null);
     }
 
@@ -613,11 +803,6 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         } else {
             goalRadioButton.requestFocusInWindow();
         }
-        // transfer notes
-        if (!notesFieldNA.getText().equals(notesField.getText())) {
-            notesFieldNA.setText(notesField.getText());
-        }
-
         SystemAction.get(ProcessAddAction.class).setEnabled(false);
     }
    
@@ -867,7 +1052,16 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
 
     /* Initialise the model for processing the current thought. */
     public synchronized void initModel() {
-        
+        saveDraft();
+        loadingDraft = true;
+        try {
+            initialiseProcessingModel();
+        } finally {
+            loadingDraft = false;
+        }
+    }
+
+    private void initialiseProcessingModel() {
         newProjectCheck.setSelected(false);        
         newProjectField.setEnabled(false);
         
@@ -876,9 +1070,13 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         addToProjectField.setEnabled(false);        
         
         if (thought != null) {
-            thought.removeObserver(this);
+            thought.removeObserver(thoughtObserver);
+        }
+        if (delegationOriginalActionCopy != null) {
+            delegationOriginalActionCopy.removeObserver(delegationDraftObserver);
         }
         thought = getNextUnprocessedThought();
+        ProcessingDraft draft = thought == null ? null : thought.getProcessingDraft();
 
         if (thought == null) {
             action = null;
@@ -886,7 +1084,10 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
             processNodeProvider.provide(null);
             delegationResponse = false;                       
         } else {
-            if (thought.getAction() != null) {
+            if (draft != null && draft.action != null) {
+                action = draft.action;
+                action.resetObservers();
+            } else if (thought.getAction() != null) {
                 action = thought.getAction();
             } else {
                 action = new Action(data);
@@ -909,7 +1110,7 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
                 }
             }
             thought.addObserver(thoughtObserver);
-            recurrenceProject = null;
+            recurrenceProject = draft == null ? null : draft.recurrenceProject;
             enableFields(true);
             
             delegationResponse = thought.isDelegationResponse();
@@ -919,7 +1120,10 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
                     // Probably original action has been deleted so treat as normal thought. 
                     processNodeProvider.provide(processNode);                                    
                 } else {
-                    delegationOriginalActionCopy = delegationOriginalAction.copy();                
+                    delegationOriginalActionCopy = draft != null && draft.delegationOriginalAction != null
+                            ? draft.delegationOriginalAction : delegationOriginalAction.copy();
+                    delegationOriginalActionCopy.resetObservers();
+                    delegationOriginalActionCopy.addObserver(delegationDraftObserver);
                     delegationOriginalActionCopy.disableDelegationResponse = true;                
                     delegationResponseAction = action;
                     Thought t = new Thought(data.getNextID());
@@ -944,6 +1148,10 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
 
         changedToActionable();
         changedStatus();
+        if (draft != null && !delegationResponse) {
+            restoreDraft(draft);
+            changedStatus();
+        }
 
         actionableYesRadioButton.requestFocusInWindow();
     }
@@ -982,6 +1190,7 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
     /** Process the current item. */
     @Override
     public void process() {
+        saveDraft();
         if (delegationResponse) {
             processDelegationResponse();
         } else {
@@ -1154,6 +1363,7 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         }
 
         if (finalise) {
+            thought.setProcessingDraft(null);
             thought.setProcessed(true);
             initModel();
         }
@@ -1193,6 +1403,7 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
             parent.add(posn, delegationResponseAction);            
         }        
         
+        thought.setProcessingDraft(null);
         thought.setProcessed(true);
         initModel();
     }
@@ -1523,6 +1734,9 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
     @Override
     public void delete() {
         if (canDelete()) {
+            draftTimer.stop();
+            draftPending = false;
+            thought.setProcessingDraft(null);
             thought.setProcessed(true);
             thoughtManager.remove(thought);
             initModel();
@@ -1548,8 +1762,20 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
             return;
         }
         
+        saveDraft();
         _process(false);
 
+        loadingDraft = true;
+        try {
+            resetAfterProcessAdd();
+        } finally {
+            loadingDraft = false;
+        }
+        scheduleDraftSave();
+        saveDraft();
+    }
+
+    private void resetAfterProcessAdd() {
         successText.setText("");
         descrField.setText("");
         contextCombo.setSelectedIndex(0);
@@ -1609,6 +1835,7 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         addToProjectField.setEnabled(addToProjectCheck.isSelected());        
 
         action = new Action(data);
+        recurrenceProject = null;
     }
 
     private enum Rows {
@@ -1924,6 +2151,7 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         } else {
             recurrenceButton.setText(LBL_MODIFY);
         }
+        scheduleDraftSave();
     }
 
     private void newProjectTextFocusGained(FocusEvent evt) {
@@ -1960,6 +2188,7 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
             } else {
                 addToProjectField.setText(addToProject.getDescription());
             }
+            scheduleDraftSave();
         }
     }
 
@@ -1969,6 +2198,7 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         if (result == Result.SELECT) {
             supergoal = goalChooserDialog.getSelected();
             superGoalText.setText(supergoal == null ? "" : supergoal.getDescr());
+            scheduleDraftSave();
         }
     }
 

@@ -138,7 +138,7 @@ public class ReferenceDialog extends JDialog {
             info = new Information(data.getNextID());
             referencePanel.setDescr(info.getDescription());
 //          panel.setTopic(info.getTopic());
-            referencePanel.setNotes(info.getNotes());
+            referencePanel.setNotesForCreate(info.getNotes());
             referencePanel.focus();
         }
     }
@@ -160,7 +160,7 @@ public class ReferenceDialog extends JDialog {
         info = new Information(data.getNextID());
         referencePanel.setDescr(info.getDescription());
         referencePanel.setTopic(info.getTopic());
-        referencePanel.setNotes(info.getNotes());
+        referencePanel.setNotesForCreate(info.getNotes());
         setMode(Mode.CREATE);
         showDialog();
     }

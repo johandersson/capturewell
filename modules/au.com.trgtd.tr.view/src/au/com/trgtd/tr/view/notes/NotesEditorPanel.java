@@ -48,6 +48,8 @@ import java.util.logging.Logger;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.event.ChangeEvent;
+import javax.swing.event.ChangeListener;
 import org.openide.awt.Toolbar;
 import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
@@ -488,6 +490,20 @@ public final class NotesEditorPanel extends JPanel {
         if (!updatingNotes && !notesField.isBatchChange() && notable != null) {
             notable.setNotes(getText());
         }
+        if (!notesField.isBatchChange()) {
+            ChangeEvent event = new ChangeEvent(this);
+            for (ChangeListener listener : listenerList.getListeners(ChangeListener.class)) {
+                listener.stateChanged(event);
+            }
+        }
+    }
+
+    public void addChangeListener(ChangeListener listener) {
+        listenerList.add(ChangeListener.class, listener);
+    }
+
+    public void removeChangeListener(ChangeListener listener) {
+        listenerList.remove(ChangeListener.class, listener);
     }
 
     private void updateCounter(boolean rejected) {

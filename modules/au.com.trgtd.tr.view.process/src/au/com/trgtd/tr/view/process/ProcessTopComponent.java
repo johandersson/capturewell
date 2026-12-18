@@ -99,6 +99,9 @@ public final class ProcessTopComponent extends Window implements ProcessNodeProv
 
     @Override
     protected void componentClosed() {
+        if (panel != null) {
+            panel.saveDraft();
+        }
         getInstanceContent().set(Collections.EMPTY_LIST, null);
     }
 

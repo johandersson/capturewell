@@ -114,6 +114,11 @@ public class ReferenceDialogPanel extends JPanel {
         notesField.reset(notes);
     }
 
+    public void setNotesForCreate(String notes) {
+        setNotes(notes);
+        notesField.setTextMode();
+    }
+
     public String getNotes() {
         return notesField.getText();
     }

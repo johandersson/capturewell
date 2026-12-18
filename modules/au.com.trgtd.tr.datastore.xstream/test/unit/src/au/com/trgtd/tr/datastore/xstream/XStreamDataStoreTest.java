@@ -29,9 +29,51 @@ import tr.model.Data;
 import tr.model.action.Action;
 import tr.model.action.ActionStateScheduled;
 import tr.model.context.Context;
+import tr.model.thought.ProcessingDraft;
+import tr.model.thought.Thought;
 import static org.junit.Assert.*;
 
 public class XStreamDataStoreTest {
+
+    @Test
+    public void unfinishedProcessingDraftSurvivesTrxRoundTrip() throws Exception {
+        Data data = new Data();
+        Thought thought = new Thought(data.getNextID());
+        thought.setDescription("Inbox item");
+        data.getThoughtManager().add(thought);
+        ProcessingDraft draft = new ProcessingDraft();
+        draft.action = new Action(data);
+        draft.action.setState(new ActionStateScheduled());
+        draft.recurrenceProject = new tr.model.project.Project(data);
+        draft.recurrenceProject.add(draft.action);
+        draft.action.setRecurrence(new tr.model.action.Recurrence(data.getNextID(), draft.action));
+        draft.actionable = true;
+        draft.notActionableChoice = "someday";
+        draft.description = "Next action";
+        draft.success = "Outcome";
+        draft.notes = "Draft notes";
+        draft.context = data.getContextManager().get(1);
+        draft.project = data.getRootProjects();
+        draft.status = "DO_ASAP";
+        thought.setProcessingDraft(draft);
+        Path file = Files.createTempFile("processing-draft", ".trx");
+        try {
+            XStreamWrapper.instance().store(data, file.toFile());
+            Data restored = readStoredData(file);
+            Thought loaded = restored.getThoughtManager().get(0);
+            assertFalse(loaded.isProcessed());
+            assertEquals("Next action", loaded.getProcessingDraft().description);
+            assertEquals("Outcome", loaded.getProcessingDraft().success);
+            assertEquals("Draft notes", loaded.getProcessingDraft().notes);
+            assertSame(restored.getContextManager().get(1), loaded.getProcessingDraft().context);
+            assertSame(restored.getRootProjects(), loaded.getProcessingDraft().project);
+            assertNotNull(loaded.getProcessingDraft().action.getRecurrence());
+            assertSame(loaded.getProcessingDraft().action,
+                    loaded.getProcessingDraft().recurrenceProject.getChildren(Action.class).get(0));
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
 
     @Test
     public void formattedNotesStayCompactAndSurviveTrxRoundTrip() throws Exception {

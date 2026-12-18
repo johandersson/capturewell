@@ -175,6 +175,9 @@ public class CollectThoughtsTableModel extends AbstractTableModel implements Obs
      * Handle thought manager changes.
      */
     public void update(Observable o, Object arg) {
+        if (arg == Thought.Change.PROCESSING_DRAFT) {
+            return;
+        }
         initModel();
         fireTableDataChanged();
     }

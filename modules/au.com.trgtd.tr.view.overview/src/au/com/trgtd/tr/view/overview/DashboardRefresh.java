@@ -26,13 +26,18 @@ import org.openide.util.Lookup;
 import org.openide.util.LookupListener;
 import tr.model.Data;
 import tr.model.DataLookup;
+import tr.model.thought.Thought;
 
 /** Event-driven refresh; lifecycle methods run on the EDT. */
 final class DashboardRefresh {
 
     private final Lookup.Result<Data> dataResult = DataLookup.instance().lookupResult(Data.class);
     private final AtomicBoolean pending = new AtomicBoolean();
-    private final Observer observer = (observable, argument) -> requestRefresh();
+    private final Observer observer = (observable, argument) -> {
+        if (argument != Thought.Change.PROCESSING_DRAFT) {
+            requestRefresh();
+        }
+    };
     private final LookupListener dataListener = event -> requestRefresh();
     private final BooleanSupplier showing;
     private final Runnable render;

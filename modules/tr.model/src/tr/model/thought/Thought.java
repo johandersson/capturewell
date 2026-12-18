@@ -42,6 +42,7 @@ public class Thought extends ObservableImpl implements TopicChangeCookie {
     private Action action;  // reprocessed or delegated action
     private String notes;
     private Integer id;   
+    private ProcessingDraft processingDraft;
     
     private Integer delegationType;     // DELEGATION.ordinal() | RESPONSE.ordinal()
     private Integer delegationActionID; // Delegated action ID or null
@@ -49,7 +50,7 @@ public class Thought extends ObservableImpl implements TopicChangeCookie {
     private String  delegationReply;    // Deletation reply email address
     
     /** Observable changes to thoughts. @since 2.0 */
-    public static enum Change { DESCRIPTION, TOPIC, NOTES, PROCESSED }
+    public static enum Change { DESCRIPTION, TOPIC, NOTES, PROCESSED, PROCESSING_DRAFT }
     
     public transient String key;
     
@@ -158,6 +159,15 @@ public class Thought extends ObservableImpl implements TopicChangeCookie {
         
         notifyObservers(this, Change.NOTES);
     }
+
+    public ProcessingDraft getProcessingDraft() {
+        return processingDraft;
+    }
+
+    public void setProcessingDraft(ProcessingDraft processingDraft) {
+        this.processingDraft = processingDraft;
+        notifyObservers(this, Change.PROCESSING_DRAFT);
+    }
     
     /**
      * Determines whether the process flag is set to true.
@@ -175,6 +185,9 @@ public class Thought extends ObservableImpl implements TopicChangeCookie {
         if (this.processed == processed) return;
         
         this.processed = processed;
+        if (processed) {
+            processingDraft = null;
+        }
         
         notifyObservers(this, Change.PROCESSED);
     }

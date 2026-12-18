@@ -40,6 +40,7 @@ import tr.model.DataLookup;
 import tr.model.action.Action;
 import tr.model.future.Future;
 import tr.model.thought.Thought;
+import tr.model.thought.ProcessingDraft;
 
 public class DashboardRefreshTest {
 
@@ -178,6 +179,28 @@ public class DashboardRefreshTest {
         assertEquals(2, renders.get());
         SwingUtilities.invokeAndWait(refresh::start);
         assertEquals(3, renders.get());
+    }
+
+    @Test
+    public void draftChangesDoNotRefreshTheDashboard() throws Exception {
+        Thought thought = new Thought(data.getNextID());
+        rendered = new CountDownLatch(1);
+        data.getThoughtManager().add(thought);
+        awaitRender();
+        waitForPendingRefresh();
+        int before = renders.get();
+        data.setChanged(false);
+
+        for (int i = 0; i < 10; i++) {
+            thought.setProcessingDraft(new ProcessingDraft());
+        }
+        waitForPendingRefresh();
+        assertTrue(data.hasChanged());
+        assertEquals(before, renders.get());
+
+        rendered = new CountDownLatch(1);
+        thought.setDescription("Changed");
+        awaitRender();
     }
 
     @Test

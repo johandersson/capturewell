@@ -23,6 +23,24 @@ import static org.junit.Assert.*;
 
 public class ReferenceNotesEditingTest {
     @Test
+    public void newReferenceNotesStartInEditModeForEachItem() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            ReferenceDialogPanel dialog = new ReferenceDialogPanel();
+            dialog.setNotesForCreate("");
+            NotesEditorPanel notes = find(dialog, NotesEditorPanel.class);
+            assertTrue(notes.isEditable());
+            JEditorPane input = find(notes, JEditorPane.class);
+            input.setText("New reference notes");
+            assertEquals("New reference notes", dialog.getNotes());
+
+            notes.setHTMLMode();
+            dialog.setNotesForCreate("");
+            assertTrue(notes.isEditable());
+            assertEquals("", dialog.getNotes());
+        });
+    }
+
+    @Test
     public void mainReferencePaneEditsAndFormatsNotesInlineWithTheSharedLimit() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             Data original = DataLookup.instance().lookup(Data.class);
