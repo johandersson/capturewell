@@ -63,15 +63,19 @@ public class Installer extends ModuleInstall {
 
     private void loadDatastore() {
 
-        DataStore ds = XStreamDataStore.instance();
+        XStreamDataStore ds = (XStreamDataStore) XStreamDataStore.instance();
 
         DataStoreLookup.instance().setDataStore(ds);
 
         try {
-            ds.load();
+            ds.loadOrCreateInitialData();
             ds.startDaemon();
         } catch (Exception ex) {
-            LOG.log(Level.SEVERE, "Data store could not load data. {0}", ex.getMessage()); // No I18N
+            LOG.log(Level.SEVERE, "Data store could not load or create data.", ex);
+            EventQueue.invokeLater(() -> DialogDisplayer.getDefault().notify(
+                    new NotifyDescriptor.Message(
+                            NbBundle.getMessage(Installer.class, "startup.data.error", ex.getLocalizedMessage()),
+                            NotifyDescriptor.ERROR_MESSAGE)));
         }
 
         final String path = (ds == null || !ds.isLoaded()) ? "" : ds.getPath();

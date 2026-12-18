@@ -38,6 +38,10 @@ Main changes in 2026:
 
 See [CHANGELOG.md](CHANGELOG.md) for all important changes.
 
+On first launch, Capturewell creates `Capturewell.trx` in your home directory
+with starter contexts. If that file already exists, Capturewell opens it
+instead of replacing it. Existing configured data files remain unchanged.
+
 ## Notes
 
 Notes editors provide **B**, **I**, and **U** buttons for bold, italic, and

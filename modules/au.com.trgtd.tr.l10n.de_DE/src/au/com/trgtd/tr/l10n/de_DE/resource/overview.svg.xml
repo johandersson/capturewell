@@ -10,9 +10,6 @@
         <rect class="process-area" width="765.0" height="130.0" x="28.0" y="227.0"/>
         <rect class="review-area"  width="765.0" height="170.0" x="28.0" y="360.0"/>
 
-        <rect id="new" class="new" x="264.50" y="55.0" width="85.0" height="51.0"/>
-        <image id="new-icon" x="298.5" y="87.0" width="16px" height="16px" xlink:href="DataNew.png"/>
-        
         <rect id="contexts" class="contexts" x="354.50" y="55.0" width="85.0" height="51.0"/>
         <image id="contexts-icon" x="388.50" y="87.0" width="16px" height="16px" xlink:href="Context.png"/>        
         
@@ -58,10 +55,6 @@
         <image id="done-icon" x="570.50" y="500.50" width="16px" height="16px" xlink:href="ActionDone.png"/>
 
         
-        <text id="new-text" class="new-text" xml:space="preserve">
-            <tspan x="280.0" y="67.5">Datendatei</tspan>
-            <tspan x="280.0" y="81.5"> erstellen</tspan>
-        </text>
         <text id="contexts-text" class="contexts-text" xml:space="preserve">
             <tspan x="360.0" y="67.5">   Umfelder</tspan>
             <tspan x="360.0" y="81.5">  definieren</tspan>

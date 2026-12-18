@@ -25,6 +25,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
@@ -126,11 +127,15 @@ public final class XStreamWrapper {
      * @throws Exception if an exception occurs while storing the data.
      */
     public synchronized void store(Data data, File file) throws Exception {
+        store(data, new FileOutputStream(file));
+    }
+
+    synchronized void store(Data data, OutputStream output) throws Exception {
         LOG.info("Storing data started... ");
 
-        Writer fw = getWriter(file);
-        xstream.marshal(data, new CompactWriter(fw));
-        fw.close();
+        try (Writer fw = new OutputStreamWriter(output, "UTF-8")) {
+            xstream.marshal(data, new CompactWriter(fw));
+        }
 
         LOG.info("Storing data finished.");
     }
@@ -139,7 +144,4 @@ public final class XStreamWrapper {
         return new InputStreamReader(new FileInputStream(file), "UTF-8");
     }
 
-    private Writer getWriter(File file) throws Exception {
-        return new OutputStreamWriter(new FileOutputStream(file), "UTF-8");
-    }
 }

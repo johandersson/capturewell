@@ -67,6 +67,11 @@ public final class XStreamPrefs {
         flush();
     }
 
+    static void setInitialPath(String path) {
+        PREFS.put(KEY_DATAFILE, path);
+        flush();
+    }
+
     private static void flush() {
         try {
             PREFS.flush();

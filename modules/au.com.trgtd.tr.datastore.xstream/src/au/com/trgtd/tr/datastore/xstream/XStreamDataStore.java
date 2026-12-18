@@ -42,6 +42,11 @@ import org.openide.util.NbBundle;
 import tr.model.Data;
 import au.com.trgtd.tr.util.UtilsFile;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 
 /**
@@ -55,7 +60,7 @@ public class XStreamDataStore extends AbstractDataStore implements PreferenceCha
     public static final String[] FILE_EXTENSIONS = {"xml", "trx"};
     private static final DateFormat DF_DATESTAMP = new SimpleDateFormat("yyyyMMdd");
     private static final DateFormat DF_TIMESTAMP = new SimpleDateFormat("HHmmssSSS");
-    private static DataStore instance;
+    private static XStreamDataStore instance;
     private Thread autoSaveThread;
     private boolean autoSave;
     private File recoveryDir;
@@ -82,6 +87,47 @@ public class XStreamDataStore extends AbstractDataStore implements PreferenceCha
 //            }
         }
         return instance;
+    }
+
+    /**
+     * Loads the configured file, creating a starter file only on first use.
+     */
+    public void loadOrCreateInitialData() throws Exception {
+        if (getPath().isBlank() && System.getProperty("tr.datafile") == null) {
+            createInitialData(Path.of(System.getProperty("user.home")));
+        } else {
+            load();
+        }
+    }
+
+    private void createInitialData(Path home) throws Exception {
+        Path file = home.resolve("Capturewell.trx").toAbsolutePath();
+        Data data = new Data();
+        data.setChanged(false);
+        OutputStream output;
+        try {
+            output = Files.newOutputStream(file, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        } catch (FileAlreadyExistsException ex) {
+            if (!Files.isRegularFile(file)) {
+                throw new IOException("Default data path is not a regular file: " + file, ex);
+            }
+            XStreamPrefs.setInitialPath(file.toString());
+            load();
+            return;
+        }
+
+        try {
+            XStreamWrapper.instance().store(data, output);
+        } catch (Exception ex) {
+            try {
+                Files.deleteIfExists(file);
+            } catch (IOException cleanupFailure) {
+                ex.addSuppressed(cleanupFailure);
+            }
+            throw ex;
+        }
+        XStreamPrefs.setInitialPath(file.toString());
+        setData(data);
     }
 
     /**

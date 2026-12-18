@@ -18,7 +18,6 @@
  */
 package au.com.trgtd.tr.view.overview;
 
-import au.com.trgtd.tr.data.NewAction;
 import java.awt.Cursor;
 import org.apache.batik.swing.JSVGCanvas;
 import org.apache.batik.swing.svg.SVGLoadEventDispatcherAdapter;
@@ -56,7 +55,6 @@ public class Overview extends ObservableImpl {
     
     /** Screen selection enumeration type. */
     public static enum Screen {
-        NEW("new", NewAction.class),
         CONTEXTS("contexts", ContextsAction.class),
         TOPICS("topics", TopicsAction.class),
         CRITERIA("criteria", CriteriaAction.class),
@@ -92,9 +90,6 @@ public class Overview extends ObservableImpl {
     
     /* SVG element id and corresponding screen array. */
     private static final Object[][] screenIDs = new Object[][] {
-        {Screen.NEW.id, Screen.NEW},
-        {Screen.NEW.id + "-text", Screen.NEW},
-        {Screen.NEW.id + "-icon", Screen.NEW},
         {Screen.CONTEXTS.id, Screen.CONTEXTS},
         {Screen.CONTEXTS.id + "-text", Screen.CONTEXTS},
         {Screen.CONTEXTS.id + "-icon", Screen.CONTEXTS},
@@ -161,7 +156,7 @@ public class Overview extends ObservableImpl {
         @Override
         public void handleEvent(Event evt) {
             Data data = DataLookup.instance().lookup(Data.class);
-            if (screen == Screen.NEW || data != null) {
+            if (data != null) {
                 notifyObservers(Overview.this, screen);
             }
         }
@@ -177,7 +172,7 @@ public class Overview extends ObservableImpl {
         @Override
         public void handleEvent(Event evt) {
             Data data = DataLookup.instance().lookup(Data.class);
-            if (screen == Screen.NEW || data != null) {
+            if (data != null) {
                 canvas.setCursor(HAND_CURSOR);
             }
         }
@@ -193,7 +188,7 @@ public class Overview extends ObservableImpl {
         @Override
         public void handleEvent(Event evt) {
             Data data = DataLookup.instance().lookup(Data.class);
-            if (screen == Screen.NEW || data != null) {
+            if (data != null) {
                 canvas.setCursor(HAND_CURSOR);
             }
         }

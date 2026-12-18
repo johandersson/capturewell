@@ -9,20 +9,12 @@
         <rect class="collect-area" width="765.0" height="94.0"  x="28.0" y="130.0"/>
         <rect class="process-area" width="765.0" height="130.0" x="28.0" y="227.0"/>
         <rect class="review-area"  width="765.0" height="170.0" x="28.0" y="360.0"/>
-        <rect id="new" class="new" x="264.50" y="55.0" width="85.0" height="51.0"/>
-        <image id="new-icon" x="298.5" y="87.0" width="16px" height="16px" xlink:href="DataNew.png"/>
         <rect id="contexts" class="contexts" x="354.50" y="55.0" width="85.0" height="51.0"/>
         <image id="contexts-icon" x="388.50" y="87.0" width="16px" height="16px" xlink:href="Context.png"/>        
         <rect id="criteria" class="criteria" x="445.50" y="55.0" width="85.0" height="51.0"/>
         <image id="criteria-icon" x="479.5" y="87.0" width="16px" height="16px" xlink:href="Criteria.png"/>
         <rect id="topics" class="topics" x="536.5" y="55.0" width="85.0" height="51.0"/>
         <image id="topics-icon" x="570.5" y="87.0" width="16px" height="16px" xlink:href="Topic.png"/>
-        <text id="new-text" class="new-text" xml:space="preserve">
-            <tspan x="270.0" y="67.5">Crear Fichero
-            </tspan>
-            <tspan x="280.0" y="81.5">  de datos
-            </tspan>
-        </text>
         <text id="contexts-text" class="contexts-text" xml:space="preserve">
             <tspan x="371.5" y="67.5"> Definir
             </tspan>
