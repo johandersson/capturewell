@@ -33,16 +33,19 @@ import au.com.trgtd.tr.util.Observable;
 import au.com.trgtd.tr.util.Observer;
 
 public final class SaveAction extends CallableSystemAction implements Observer {
+
+    private final Lookup.Result<Data> dataResult;
+    private Data observedData;
     
     /** Constructs a new instance. */
     public SaveAction() {
         super();
         setEnabled(false);
-        dataChanged();
-        Lookup.Result r = DataLookup.instance().lookupResult(Data.class);
-        r.addLookupListener((LookupEvent lookupEvent) -> {
+        dataResult = DataLookup.instance().lookupResult(Data.class);
+        dataResult.addLookupListener((LookupEvent lookupEvent) -> {
             dataChanged();
         });
+        dataChanged();
     }
     
     @Override
@@ -53,12 +56,16 @@ public final class SaveAction extends CallableSystemAction implements Observer {
     private void dataChanged() {
         EventQueue.invokeLater(() -> {
             Data data = DataLookup.instance().lookup(Data.class);
-            if (data == null) {
-                setEnabled(false);
-            } else {
-                setEnabled(data.hasChanged());
-                data.addObserver(SaveAction.this);
+            if (observedData != data) {
+                if (observedData != null) {
+                    observedData.removeObserver(SaveAction.this);
+                }
+                observedData = data;
+                if (observedData != null) {
+                    observedData.addObserver(SaveAction.this);
+                }
             }
+            setEnabled(data != null && data.hasChanged());
         });
     }
     
