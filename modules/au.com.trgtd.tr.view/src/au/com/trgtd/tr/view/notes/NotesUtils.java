@@ -48,6 +48,11 @@ public class NotesUtils {
             "\\[/?[biu]\\]|\\[[^\\[\\]]+\\]|(?:(?!\\[/?[biu]\\])\\S)++");
     private static final Pattern CHECKLIST_MARKER = Pattern.compile("(?m)^[\u2610\u2611](?= )");
 
+    /** Whether notes contain an editable checklist item. */
+    public static boolean hasChecklist(String text) {
+        return text != null && CHECKLIST_MARKER.matcher(text).find();
+    }
+
     static String setChecklistCompletion(String text, boolean completed) {
         Matcher matcher = CHECKLIST_MARKER.matcher(text);
         char target = completed ? '\u2611' : '\u2610';

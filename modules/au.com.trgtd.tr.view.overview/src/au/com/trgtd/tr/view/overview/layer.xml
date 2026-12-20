@@ -7,11 +7,20 @@
     </folder>
 
     <folder name="Actions">
+        <folder name="Tools">
+            <file name="au-com-trgtd-tr-view-overview-dashboard-WeeklyReviewAction.instance"/>
+        </folder>
         <folder name="Help">
             <file name="au-com-trgtd-tr-view-overview-OverviewAction.instance"/>
         </folder>
     </folder>
     <folder name="Menu">
+        <folder name="Tools">
+            <file name="WeeklyReviewAction.shadow">
+                <attr name="originalFile" stringvalue="Actions/Tools/au-com-trgtd-tr-view-overview-dashboard-WeeklyReviewAction.instance"/>
+                <attr name="position" intvalue="1200"/>
+            </file>
+        </folder>
         <folder name="Help">
             <file name="OverviewAction.shadow">
                 <attr name="originalFile" stringvalue="Actions/Help/au-com-trgtd-tr-view-overview-OverviewAction.instance"/>
