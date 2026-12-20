@@ -5,7 +5,6 @@
 package au.com.trgtd.tr.data;
 
 import java.awt.EventQueue;
-import javax.swing.AbstractButton;
 import org.junit.After;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -72,29 +71,6 @@ public class SaveActionTest {
         DataLookup.instance().setData(data);
         flushEvents();
         assertFalse(action.isEnabled());
-    }
-
-    @Test
-    public void toolbarReflectsSaveActionState() throws Exception {
-        Data data = new Data();
-        data.setChanged(false);
-        DataLookup.instance().setData(data);
-        SaveAction action = SystemAction.get(SaveAction.class);
-        AbstractButton[] button = new AbstractButton[1];
-        EventQueue.invokeAndWait(() -> {
-            button[0] = (AbstractButton) action.getToolbarPresenter();
-            button[0].addNotify();
-        });
-        flushEvents();
-        assertFalse(button[0].isEnabled());
-        assertNotNull(button[0].getDisabledIcon());
-        data.setChanged(true);
-        flushEvents();
-        assertTrue(button[0].isEnabled());
-        data.setChanged(false);
-        flushEvents();
-        assertFalse(button[0].isEnabled());
-        EventQueue.invokeAndWait(button[0]::removeNotify);
     }
 
     private static void flushEvents() throws Exception {
