@@ -51,6 +51,7 @@ import tr.model.goals.ctrl.GoalsCtrlLookup;
 import tr.model.goals.data.Goal;
 import tr.model.project.Project;
 import tr.model.thought.Thought;
+import tr.model.topic.Topic;
 
 /** Modeless review panel: navigation is checked against the current data every time. */
 final class WeeklyReviewPanel extends JPanel {
@@ -175,7 +176,7 @@ final class WeeklyReviewPanel extends JPanel {
         }
         switch (current) {
             case INBOX -> inbox();
-            case CAPTURE -> empty(msg("weekly.capture.prompt"));
+            case CAPTURE -> capture();
             case ACTIONS -> {
                 JPanel card = section(msg("weekly.actions"));
                 snapshot.actions.forEach(action -> actionRow(card, action));
@@ -265,6 +266,29 @@ final class WeeklyReviewPanel extends JPanel {
         buttons.add(process);
         buttons.add(another);
         card.add(buttons);
+    }
+
+    private void capture() {
+        empty(msg("weekly.capture.prompt"));
+        JPanel areas = section(msg("weekly.areas.heading"));
+        if (snapshot.areas.isEmpty()) {
+            empty(areas, msg("weekly.areas.empty"));
+            return;
+        }
+        for (Topic topic : snapshot.areas) {
+            JLabel label = new JLabel();
+            label.putClientProperty("html.disable", Boolean.TRUE);
+            label.setText(topic.getName());
+            label.setName("weekly.area");
+            label.setOpaque(true);
+            label.setBackground(topic.getBackground());
+            label.setForeground(topic.getForeground());
+            label.setBorder(BorderFactory.createEmptyBorder(5, 9, 5, 9));
+            label.setAlignmentX(LEFT_ALIGNMENT);
+            label.setMaximumSize(new Dimension(Integer.MAX_VALUE, label.getPreferredSize().height));
+            areas.add(label);
+            areas.add(Box.createVerticalStrut(4));
+        }
     }
 
     private void projects() {

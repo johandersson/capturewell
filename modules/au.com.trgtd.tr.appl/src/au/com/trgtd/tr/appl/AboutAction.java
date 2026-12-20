@@ -29,6 +29,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Locale;
@@ -51,6 +52,7 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import net.sf.jasperreports.engine.JasperReport;
+import org.openide.modules.InstalledFileLocator;
 import org.openide.modules.ModuleInfo;
 import org.openide.modules.Places;
 import org.openide.util.Lookup;
@@ -239,8 +241,15 @@ public final class AboutAction extends AbstractAction {
     }
 
     static Properties buildInfo() {
+        File metadata = InstalledFileLocator.getDefault().locate(
+                "capturewell-build-info.properties", "au.com.trgtd.tr.appl", false);
+        return buildInfo(metadata);
+    }
+
+    static Properties buildInfo(File metadata) {
         Properties properties = new Properties();
-        try (InputStream input = AboutAction.class.getResourceAsStream("build-info.properties")) {
+        try (InputStream input = metadata == null
+                ? AboutAction.class.getResourceAsStream("build-info.properties") : new FileInputStream(metadata)) {
             if (input != null) {
                 properties.load(input);
             }

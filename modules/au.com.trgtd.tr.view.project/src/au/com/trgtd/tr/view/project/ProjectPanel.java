@@ -437,6 +437,7 @@ public final class ProjectPanel extends JPanel { // implements Observer {
             this.project.removePropertyChangeListener(Project.PROP_TOPIC, topicListener);
         }
         this.project = project;
+        goalsPanel.setProject(project);
         if (this.project != null) {
             this.project.addPropertyChangeListener(Project.PROP_DONE, doneListener);
             this.project.addPropertyChangeListener(Project.PROP_DESCR, descrListener);
@@ -530,6 +531,7 @@ public final class ProjectPanel extends JPanel { // implements Observer {
         descriptionText.setEnabled(enabled);
         topicLabel.setEnabled(enabled);
         topicCombo.setEnabled(enabled);
+        goalsLabel.setEnabled(enabled);
         purposeLabel.setEnabled(enabled);
         purposeTextArea.setEnabled(enabled);
         visionLabel.setEnabled(enabled);
@@ -665,6 +667,8 @@ public final class ProjectPanel extends JPanel { // implements Observer {
         topicLabel.setText(getMsg("ProjectPanel.topic"));
         topicsModel = new TopicsComboBoxModel(false);
         topicCombo = new TopicsComboBox(topicsModel);
+        goalsLabel = new TRLabel(getMsg("ProjectPanel.goals.title"));
+        goalsPanel = new ProjectGoalsPanel();
         priorityLabel = new TRLabel();
         priorityLabel.setText(getMsg("LBL_Priority"));
         priorityCombo = new TRComboBox<>();
@@ -767,6 +771,8 @@ public final class ProjectPanel extends JPanel { // implements Observer {
         panel.add(topicCombo, "split 3, align left");
         panel.add(priorityLabel, "align left");
         panel.add(priorityCombo, "align left, wrap");
+        panel.add(goalsLabel, "align right, top");
+        panel.add(goalsPanel, "span, growx, wrap");
 
         ViewUtils.addSeparator(panel);
 
@@ -855,6 +861,8 @@ public final class ProjectPanel extends JPanel { // implements Observer {
     private TRTextField descriptionText;
     private TRLabel topicLabel;
     private TRComboBox<Topic> topicCombo;
+    private TRLabel goalsLabel;
+    private ProjectGoalsPanel goalsPanel;
     private TRLabel priorityLabel;
     private TRComboBox<Value> priorityCombo;
     private TRCheckBox sequencingCheckBox;

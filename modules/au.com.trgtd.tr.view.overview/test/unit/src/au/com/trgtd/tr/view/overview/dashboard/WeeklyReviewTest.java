@@ -29,6 +29,8 @@ import au.com.trgtd.tr.view.process.ProcessPanel;
 import au.com.trgtd.tr.view.actn.ActionPanel;
 import au.com.trgtd.tr.view.project.ProjectPanel;
 import au.com.trgtd.tr.view.someday.screen.SomedayPanel;
+import java.awt.Color;
+import java.util.ArrayList;
 import javax.swing.text.JTextComponent;
 
 public class WeeklyReviewTest {
@@ -188,6 +190,58 @@ public class WeeklyReviewTest {
                 panel.advance();
                 assertFalse(finished[0]);
                 assertTrue(containsText(panel, "data file changed"));
+            } finally {
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
+
+    @Test
+    public void clearYourMindShowsAllAreasInTheirColorsWithoutLinkedItems() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            try {
+                Data data = new Data();
+                DataLookup.instance().setData(data);
+                WeeklyReviewPanel panel = new WeeklyReviewPanel(data, () -> { });
+                panel.advance();
+                assertTrue(containsText(panel, "There are no Areas of Focus to review yet."));
+
+                Topic work = new Topic(data.getNextID());
+                work.setName("Work");
+                work.setBackground(new Color(0x33, 0x66, 0x99));
+                work.setForeground(Color.WHITE);
+                Topic health = new Topic(data.getNextID());
+                health.setName("Health");
+                health.setBackground(new Color(0xdd, 0xee, 0xaa));
+                health.setForeground(Color.BLACK);
+                data.getTopicManager().add(work);
+                data.getTopicManager().add(health);
+                Project project = project(data, "Linked project");
+                project.setTopic(work);
+                Action action = new Action(data);
+                action.setDescription("Linked action");
+                action.setTopic(work);
+                project.add(action);
+                data.getRootProjects().add(project);
+
+                panel.refresh();
+                List<javax.swing.JLabel> labels = new ArrayList<>();
+                collectAreaLabels(panel, labels);
+                assertEquals(List.of("Health", "Work"), labels.stream().map(javax.swing.JLabel::getText).toList());
+                assertEquals(health.getBackground(), labels.get(0).getBackground());
+                assertEquals(health.getForeground(), labels.get(0).getForeground());
+                assertEquals(work.getBackground(), labels.get(1).getBackground());
+                assertEquals(work.getForeground(), labels.get(1).getForeground());
+                assertNull(findButton(panel, "Linked action"));
+                assertNull(findButton(panel, "Linked project"));
+                assertNotNull(findButton(panel, "Add Action"));
+
+                health.setName("Wellbeing");
+                panel.refresh();
+                labels.clear();
+                collectAreaLabels(panel, labels);
+                assertEquals(List.of("Wellbeing", "Work"), labels.stream().map(javax.swing.JLabel::getText).toList());
             } finally {
                 DataLookup.instance().setData(original);
             }
@@ -418,6 +472,17 @@ public class WeeklyReviewTest {
             }
         }
         return false;
+    }
+
+    private static void collectAreaLabels(java.awt.Container parent, List<javax.swing.JLabel> labels) {
+        for (java.awt.Component child : parent.getComponents()) {
+            if (child instanceof javax.swing.JLabel label && "weekly.area".equals(label.getName())) {
+                labels.add(label);
+            }
+            if (child instanceof java.awt.Container nested) {
+                collectAreaLabels(nested, labels);
+            }
+        }
     }
 
     private static JButton findButton(java.awt.Container parent, String text) {

@@ -25,6 +25,7 @@ import tr.model.goals.data.Goal;
 import tr.model.information.Information;
 import tr.model.project.Project;
 import tr.model.thought.Thought;
+import tr.model.topic.Topic;
 
 /** Snapshot used by the weekly review; no changes are made while reviewing. */
 final class WeeklyReviewModel {
@@ -37,6 +38,7 @@ final class WeeklyReviewModel {
     final List<Project> projects = new ArrayList<>();
     final List<Project> missingActions = new ArrayList<>();
     final List<Goal> goals = new ArrayList<>();
+    final List<Topic> areas = new ArrayList<>();
     final List<Future> someday = new ArrayList<>();
     final List<CalendarRow> calendar = new ArrayList<>();
     final List<ChecklistRow> checklists = new ArrayList<>();
@@ -66,6 +68,11 @@ final class WeeklyReviewModel {
     static WeeklyReviewModel build(Data data, LocalDate today, ZoneId zone,
             boolean includeCalendar, boolean includeChecklists) {
         WeeklyReviewModel model = new WeeklyReviewModel(today, zone, includeCalendar, includeChecklists);
+        for (Topic topic : data.getTopicManager().list()) {
+            if (!Topic.isDefault(topic)) {
+                model.areas.add(topic);
+            }
+        }
         for (Thought thought : data.getThoughtManager().list()) {
             if (!thought.isProcessed()) {
                 model.inbox.add(thought);
@@ -94,6 +101,7 @@ final class WeeklyReviewModel {
         model.calendar.sort(Comparator.comparing(CalendarRow::start)
                 .thenComparing(CalendarRow::description, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
         model.goals.sort(Comparator.comparing(Goal::getDescr, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+        model.areas.sort(Comparator.naturalOrder());
         model.checklists.sort(Comparator.comparing(ChecklistRow::description,
                 Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
         return model;

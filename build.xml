@@ -18,6 +18,45 @@
     <property name="rcedit.file" location="netbeans-plat/downloads/rcedit-x64.exe"/>
     <property name="windows.app.icon" location="nbproject/trgtd.ico"/>
 
+    <target name="build" depends="suite.build,-write-build-info"/>
+
+    <target name="-write-build-info">
+        <tstamp>
+            <format property="capturewell.build.number" pattern="yyyyMMddHHmmss" timezone="UTC"/>
+        </tstamp>
+        <exec executable="git" dir="${basedir}" outputproperty="capturewell.git.hash"
+              resultproperty="capturewell.git.result" errorproperty="capturewell.git.error"
+              failifexecutionfails="false">
+            <arg value="rev-parse"/>
+            <arg value="--verify"/>
+            <arg value="HEAD"/>
+        </exec>
+        <exec executable="git" dir="${basedir}" outputproperty="capturewell.git.status"
+              resultproperty="capturewell.git.status.result" errorproperty="capturewell.git.status.error"
+              failifexecutionfails="false">
+            <arg value="status"/>
+            <arg value="--porcelain"/>
+            <arg value="--untracked-files=normal"/>
+        </exec>
+        <condition property="capturewell.git.revision" value="${capturewell.git.hash}" else="Not available">
+            <and>
+                <equals arg1="${capturewell.git.result}" arg2="0"/>
+                <matches string="${capturewell.git.hash}" pattern="^[0-9a-fA-F]{40,64}$"/>
+            </and>
+        </condition>
+        <condition property="capturewell.git.state" value="unknown">
+            <not><equals arg1="${capturewell.git.status.result}" arg2="0"/></not>
+        </condition>
+        <condition property="capturewell.git.state" value="modified" else="clean">
+            <length string="${capturewell.git.status}" when="greater" length="0"/>
+        </condition>
+        <echo message="Capturewell build ${capturewell.build.number}, revision ${capturewell.git.revision} (${capturewell.git.state})"/>
+        <echo file="${cluster}/capturewell-build-info.properties">build.number=${capturewell.build.number}
+git.revision=${capturewell.git.revision}
+git.state=${capturewell.git.state}
+</echo>
+    </target>
+
     <target name="branding" depends="-init" if="run.branding">
         <property name="generated.branding.dir" location="${suite.build.dir}/branding"/>
         <delete dir="${generated.branding.dir}"/>

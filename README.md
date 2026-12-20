@@ -41,6 +41,9 @@ See [CHANGELOG.md](CHANGELOG.md) for all important changes.
 The dashboard lists goals with links to their directly connected projects.
 Its planning section lists due actions first, then all unfinished projects with
 due dates, ordered by date.
+In the project editor, link or create goals under **Goals**. Only unfinished
+goals at a level configured to allow projects can be linked; configure levels
+under **Setup > Goal Levels**.
 
 Use **Tools > Weekly Review** for a guided review. The review requires an
 empty inbox and a current action in every unfinished project tree. Its calendar
@@ -48,6 +51,8 @@ steps cover the previous two weeks, this week and the following two weeks;
 checklist notes can be opened and edited directly from the review. Process
 inbox items in the guide, browse calendar events by week and day, and edit
 actions, projects, goals and Someday/Maybe items without leaving the review.
+The clear-your-mind step lists your Areas of Focus in their chosen colors to
+help inspire new actions.
 Someday/Maybe items can be deleted or sent back to the inbox for processing;
 the review resumes at that step once the inbox is clear.
 
@@ -162,7 +167,9 @@ JDK 25 or newer does not require a separate JDK 21 installation. For UI tests,
 use a full desktop JDK and a graphical display, not a headless-only JDK.
 The expanded About screen shows the Ant build number (a UTC timestamp) and Git
 revision, including whether the working tree had uncommitted changes. Builds
-without Git metadata show it as unavailable.
+without Git metadata show it as unavailable. Suite builds store this information
+in the application cluster so updating it does not force dependent modules to
+rebuild.
 
 ### Report templates
 

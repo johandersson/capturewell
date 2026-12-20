@@ -10,6 +10,8 @@ import java.awt.GraphicsEnvironment;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Properties;
 import java.util.jar.JarFile;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -124,6 +126,21 @@ public class AboutActionTest {
         details = AboutAction.formatDetails("platform", "jasper", null, null, new Properties());
         assertTrue(details.contains("Build number (UTC): Not available"));
         assertTrue(details.contains("Git revision: Not available (working tree status unavailable)"));
+    }
+
+    @Test
+    public void buildInfoLoadsClusterMetadataAndHandlesItsAbsence() throws Exception {
+        Path metadata = Files.createTempFile("capturewell-build-info", ".properties");
+        try {
+            Files.writeString(metadata, "build.number=20261220151516\ngit.revision=abc123\ngit.state=clean\n");
+            Properties info = AboutAction.buildInfo(metadata.toFile());
+            assertEquals("20261220151516", info.getProperty("build.number"));
+            assertEquals("abc123", info.getProperty("git.revision"));
+            assertEquals("clean", info.getProperty("git.state"));
+            assertTrue(AboutAction.buildInfo(null).isEmpty());
+        } finally {
+            Files.deleteIfExists(metadata);
+        }
     }
 
     @Test

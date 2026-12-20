@@ -31,6 +31,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import org.jdesktop.swingx.util.WindowUtils;
 import org.openide.util.NbBundle;
 import org.openide.windows.WindowManager;
@@ -87,6 +88,12 @@ public class GoalChooserDialog extends JDialog {
         buttons.add(selectButton);
 
         panel = new GoalChooserPanel(selectButton, showAll);
+        if (!showAll) {
+            JLabel explanation = new JLabel("<html>"
+                    + NbBundle.getMessage(getClass(), "projects.explanation") + "</html>");
+            explanation.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+            add(explanation, BorderLayout.NORTH);
+        }
 
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         KeyStroke stroke = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0);
@@ -122,6 +129,7 @@ public class GoalChooserDialog extends JDialog {
     public Result showDialog() {
         getRootPane().setDefaultButton(selectButton);
         panel.reset();
+        SwingUtilities.invokeLater(panel::expandGoals);
         setVisible(true);
         return result;
     }

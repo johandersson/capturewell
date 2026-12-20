@@ -2,48 +2,6 @@
 <project basedir="." default="netbeans" name="au.com.trgtd.tr.appl">
     <description>Builds, tests, and runs the project au.com.trgtd.tr.appl.</description>
     <import file="nbproject/build-impl.xml"/>
-    <target name="-write-build-info" extensionOf="-post-jar">
-        <tstamp>
-            <format property="capturewell.build.number" pattern="yyyyMMddHHmmss" timezone="UTC"/>
-        </tstamp>
-        <exec executable="git" dir="${suite.dir}" outputproperty="capturewell.git.hash"
-              resultproperty="capturewell.git.result" errorproperty="capturewell.git.error"
-              failifexecutionfails="false">
-            <arg value="rev-parse"/>
-            <arg value="--verify"/>
-            <arg value="HEAD"/>
-        </exec>
-        <exec executable="git" dir="${suite.dir}" outputproperty="capturewell.git.status"
-              resultproperty="capturewell.git.status.result" errorproperty="capturewell.git.status.error"
-              failifexecutionfails="false">
-            <arg value="status"/>
-            <arg value="--porcelain"/>
-            <arg value="--untracked-files=normal"/>
-        </exec>
-        <condition property="capturewell.git.revision" value="${capturewell.git.hash}" else="Not available">
-            <and>
-                <equals arg1="${capturewell.git.result}" arg2="0"/>
-                <matches string="${capturewell.git.hash}" pattern="^[0-9a-fA-F]{40,64}$"/>
-            </and>
-        </condition>
-        <condition property="capturewell.git.state" value="unknown">
-            <not><equals arg1="${capturewell.git.status.result}" arg2="0"/></not>
-        </condition>
-        <condition property="capturewell.git.state" value="modified" else="clean">
-            <length string="${capturewell.git.status}" when="greater" length="0"/>
-        </condition>
-        <echo message="Capturewell build ${capturewell.build.number}, revision ${capturewell.git.revision} (${capturewell.git.state})"/>
-        <mkdir dir="${build.dir}/build-info/au/com/trgtd/tr/appl"/>
-        <echo file="${build.dir}/build-info/au/com/trgtd/tr/appl/build-info.properties">build.number=${capturewell.build.number}
-git.revision=${capturewell.git.revision}
-git.state=${capturewell.git.state}
-</echo>
-        <zip destfile="${build.dir}/build-info-module.jar">
-            <zipfileset src="${cluster}/${module.jar}" excludes="au/com/trgtd/tr/appl/build-info.properties"/>
-            <fileset dir="${build.dir}/build-info"/>
-        </zip>
-        <move file="${build.dir}/build-info-module.jar" tofile="${cluster}/${module.jar}" overwrite="true"/>
-    </target>
     <target
         depends="init,netbeans,-nbm-prompt-for-storepass,-init-executables"
         description="Build NBM archive." name="nbm">

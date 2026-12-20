@@ -120,5 +120,10 @@ public class GoalChooserPanel extends JPanel implements ExplorerManager.Provider
             treeView.requestFocusInWindow();
         } catch (PropertyVetoException ex) {
         }
+
+    }
+
+    void expandGoals() {
+        treeView.expandAll();
     }
 }
