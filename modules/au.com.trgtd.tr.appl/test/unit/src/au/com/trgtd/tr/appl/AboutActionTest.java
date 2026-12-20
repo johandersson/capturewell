@@ -10,6 +10,7 @@ import java.awt.GraphicsEnvironment;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.Properties;
 import java.util.jar.JarFile;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.JButton;
@@ -105,6 +106,24 @@ public class AboutActionTest {
     @Test
     public void missingLibraryVersionIsExplicit() {
         assertEquals("Not available", AboutAction.libraryVersion(String.class));
+    }
+
+    @Test
+    public void buildDetailsShowRevisionAndWorkingTreeStatus() {
+        Properties info = new Properties();
+        info.setProperty("build.number", "20261220151516");
+        info.setProperty("git.revision", "0123456789abcdef");
+        info.setProperty("git.state", "modified");
+        String details = AboutAction.formatDetails("platform", "jasper", null, null, info);
+        assertTrue(details.contains("Build number (UTC): 20261220151516"));
+        assertTrue(details.contains("Git revision: 0123456789abcdef (uncommitted changes)"));
+
+        info.setProperty("git.state", "clean");
+        details = AboutAction.formatDetails("platform", "jasper", null, null, info);
+        assertTrue(details.contains("Git revision: 0123456789abcdef\n"));
+        details = AboutAction.formatDetails("platform", "jasper", null, null, new Properties());
+        assertTrue(details.contains("Build number (UTC): Not available"));
+        assertTrue(details.contains("Git revision: Not available (working tree status unavailable)"));
     }
 
     @Test

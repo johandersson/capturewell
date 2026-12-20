@@ -158,6 +158,9 @@ Gradle is provided by the included wrapper.
 Ant and Gradle use the JDK running the build and target Java 21 bytecode.
 JDK 25 or newer does not require a separate JDK 21 installation. For UI tests,
 use a full desktop JDK and a graphical display, not a headless-only JDK.
+The expanded About screen shows the Ant build number (a UTC timestamp) and Git
+revision, including whether the working tree had uncommitted changes. Builds
+without Git metadata show it as unavailable.
 
 ### Report templates
 

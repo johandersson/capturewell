@@ -29,8 +29,13 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.Ellipse2D;
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Locale;
+import java.util.Properties;
 import java.util.function.Supplier;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
@@ -52,6 +57,8 @@ import org.openide.util.Lookup;
 import org.openide.util.NbBundle;
 
 public final class AboutAction extends AbstractAction {
+
+    private static final Logger LOG = Logger.getLogger(AboutAction.class.getName());
 
     public AboutAction() {
         super(msg("AboutAction.name"));
@@ -227,7 +234,20 @@ public final class AboutAction extends AbstractAction {
                 .filter(version -> version != null && !version.isBlank())
                 .findFirst().orElse(unknown);
         File userDirectory = Places.getUserDirectory();
-        return formatDetails(platform, libraryVersion(JasperReport.class), userDirectory, Places.getCacheDirectory());
+        return formatDetails(platform, libraryVersion(JasperReport.class), userDirectory, Places.getCacheDirectory(),
+                buildInfo());
+    }
+
+    static Properties buildInfo() {
+        Properties properties = new Properties();
+        try (InputStream input = AboutAction.class.getResourceAsStream("build-info.properties")) {
+            if (input != null) {
+                properties.load(input);
+            }
+        } catch (IOException ex) {
+            LOG.log(Level.WARNING, "Could not read build information", ex);
+        }
+        return properties;
     }
 
     static String libraryVersion(Class<?> libraryClass) {
@@ -240,10 +260,24 @@ public final class AboutAction extends AbstractAction {
     }
 
     static String formatDetails(String platform, String jasperVersion, File userDirectory, File cacheDirectory) {
+        return formatDetails(platform, jasperVersion, userDirectory, cacheDirectory, buildInfo());
+    }
+
+    static String formatDetails(String platform, String jasperVersion, File userDirectory, File cacheDirectory,
+            Properties buildInfo) {
         String unknown = msg("AboutAction.unavailable");
+        String revision = buildInfo.getProperty("git.revision", unknown);
+        String state = buildInfo.getProperty("git.state", "unknown");
+        if ("modified".equals(state)) {
+            revision += " " + msg("AboutAction.git.modified");
+        } else if (!"clean".equals(state)) {
+            revision += " " + msg("AboutAction.git.unknown");
+        }
         return msg("AboutAction.credits") + "\n\n"
                 + msg("AboutAction.technical") + "\n"
                 + msg("AboutAction.product", Constants.TITLE, Constants.VERSION) + "\n"
+                + msg("AboutAction.build", buildInfo.getProperty("build.number", unknown)) + "\n"
+                + msg("AboutAction.git", revision) + "\n"
                 + msg("AboutAction.java", property("java.version", unknown),
                         property("java.vm.name", unknown), property("java.vm.version", unknown)) + "\n"
                 + msg("AboutAction.runtime", property("java.runtime.name", unknown),
