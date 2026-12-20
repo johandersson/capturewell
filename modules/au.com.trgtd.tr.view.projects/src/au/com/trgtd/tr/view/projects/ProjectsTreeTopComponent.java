@@ -380,6 +380,10 @@ public class ProjectsTreeTopComponent extends TopComponent
 
         Node node = rootNode.find(project);
         if (node == null) {
+            rootNode.setShowDone(true);
+            node = rootNode.find(project);
+        }
+        if (node == null) {
             LOG.info("PROJECT NOT FOUND");
             return;
         }

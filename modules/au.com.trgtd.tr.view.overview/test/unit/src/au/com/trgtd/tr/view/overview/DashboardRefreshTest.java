@@ -39,8 +39,12 @@ import tr.model.Data;
 import tr.model.DataLookup;
 import tr.model.action.Action;
 import tr.model.future.Future;
+import tr.model.goals.ctrl.GoalCtrl;
+import tr.model.goals.ctrl.GoalsCtrlLookup;
+import tr.model.project.Project;
 import tr.model.thought.Thought;
 import tr.model.thought.ProcessingDraft;
+import tr.model.topic.Topic;
 
 public class DashboardRefreshTest {
 
@@ -244,6 +248,65 @@ public class DashboardRefreshTest {
         rendered = new CountDownLatch(1);
         replacement.getFutureManager().add(new Future(replacement.getNextID()));
         awaitRender();
+    }
+
+    @Test
+    public void goalChangesAndProjectLinksRefreshEvenWhenDataAlreadyChanged() throws Exception {
+        GoalCtrl[] goal = new GoalCtrl[1];
+        rendered = new CountDownLatch(1);
+        SwingUtilities.invokeAndWait(() -> {
+            data.setChanged(true);
+            goal[0] = GoalsCtrlLookup.getGoalsCtrl().getRootGoal().insert(1, Topic.getDefault().getID(),
+                    "Original goal", null, null, null, null, null, null, null, null, null, null);
+        });
+        awaitRender();
+        SwingUtilities.invokeAndWait(() -> assertTrue(hasLabelContaining("Original goal")));
+
+        rendered = new CountDownLatch(1);
+        SwingUtilities.invokeAndWait(() -> {
+            goal[0].setDescr("Renamed goal");
+            goal[0].update();
+        });
+        awaitRender();
+        SwingUtilities.invokeAndWait(() -> assertTrue(hasLabelContaining("Renamed goal")));
+
+        Project project = new Project(data);
+        project.setDescription("Linked goal project");
+        rendered = new CountDownLatch(1);
+        SwingUtilities.invokeAndWait(() -> data.getRootProjects().add(project));
+        awaitRender();
+        rendered = new CountDownLatch(1);
+        SwingUtilities.invokeAndWait(() -> goal[0].insertGoalProject(project.getID()));
+        awaitRender();
+        SwingUtilities.invokeAndWait(() -> assertTrue(hasLabelContaining("&#8627; Linked goal project")));
+
+        Data replacement = new Data();
+        rendered = new CountDownLatch(1);
+        SwingUtilities.invokeAndWait(() -> DataLookup.instance().setData(replacement));
+        awaitRender();
+        waitForPendingRefresh();
+        int before = renders.get();
+        goal[0].setDescr("Old goal");
+        waitForPendingRefresh();
+        assertEquals(before, renders.get());
+    }
+
+    @Test
+    public void repeatedFileSwitchesNotifyGoalsControllerOncePerSwitch() throws Exception {
+        var goals = GoalsCtrlLookup.getGoalsCtrl();
+        AtomicInteger notifications = new AtomicInteger();
+        java.beans.PropertyChangeListener listener = event -> notifications.incrementAndGet();
+        goals.addPropertyChangeListener(tr.model.goals.ctrl.GoalsCtrl.PROP_GOALS_DATA, listener);
+        try {
+            SwingUtilities.invokeAndWait(() -> {
+                for (int i = 0; i < 10; i++) {
+                    DataLookup.instance().setData(new Data());
+                }
+            });
+            assertEquals(10, notifications.get());
+        } finally {
+            goals.removePropertyChangeListener(tr.model.goals.ctrl.GoalsCtrl.PROP_GOALS_DATA, listener);
+        }
     }
 
     private boolean hasLabelContaining(String text) {

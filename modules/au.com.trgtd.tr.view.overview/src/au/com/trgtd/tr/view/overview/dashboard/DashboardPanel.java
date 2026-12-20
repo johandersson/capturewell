@@ -24,6 +24,9 @@ import au.com.trgtd.tr.view.notes.NotesUtils;
 import au.com.trgtd.tr.view.actns.RAAction;
 import au.com.trgtd.tr.view.actns.screens.ActionsScreen;
 import au.com.trgtd.tr.view.collect.AddThoughtsAction;
+import au.com.trgtd.tr.view.goals.GoalsAction;
+import au.com.trgtd.tr.view.goals.GoalsTopComponent;
+import au.com.trgtd.tr.view.overview.dashboard.DashboardModel.GoalInfo;
 import au.com.trgtd.tr.view.overview.dashboard.DashboardModel.ProjectInfo;
 import au.com.trgtd.tr.view.overview.dashboard.DashboardModel.ScheduledRow;
 import au.com.trgtd.tr.view.process.ProcessThoughtsAction;
@@ -85,6 +88,9 @@ import tr.model.Data;
 import tr.model.DataLookup;
 import tr.model.action.Action;
 import tr.model.future.Future;
+import tr.model.goals.ctrl.GoalCtrl;
+import tr.model.goals.ctrl.GoalsCtrlLookup;
+import tr.model.goals.data.Goal;
 import tr.model.project.Project;
 import tr.model.topic.Topic;
 
@@ -106,6 +112,8 @@ public final class DashboardPanel extends JPanel implements Scrollable {
     private final Consumer<Action> actionNavigation;
     private final Consumer<Future> somedayNavigation;
     private final Consumer<String> linkLauncher;
+    private final Consumer<Goal> goalNavigation;
+    private final Consumer<Project> projectNavigation;
 
     public DashboardPanel() {
         this(DashboardPanel::openCall, DashboardPanel::openAction, DashboardPanel::openSomeday);
@@ -122,10 +130,19 @@ public final class DashboardPanel extends JPanel implements Scrollable {
 
     DashboardPanel(Consumer<URI> callLauncher, Consumer<Action> actionNavigation,
             Consumer<Future> somedayNavigation, Consumer<String> linkLauncher) {
+        this(callLauncher, actionNavigation, somedayNavigation, linkLauncher,
+                DashboardPanel::openGoal, DashboardPanel::openProject);
+    }
+
+    DashboardPanel(Consumer<URI> callLauncher, Consumer<Action> actionNavigation,
+            Consumer<Future> somedayNavigation, Consumer<String> linkLauncher,
+            Consumer<Goal> goalNavigation, Consumer<Project> projectNavigation) {
         this.callLauncher = callLauncher;
         this.actionNavigation = actionNavigation;
         this.somedayNavigation = somedayNavigation;
         this.linkLauncher = linkLauncher;
+        this.goalNavigation = goalNavigation;
+        this.projectNavigation = projectNavigation;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         addMouseWheelListener(event -> {
@@ -183,6 +200,9 @@ public final class DashboardPanel extends JPanel implements Scrollable {
                 a -> escape(a.getDescription()) + projectSuffix(a), actionNavigation, null);
         section(plan, "dueUpcoming", msg("dashboard.due.upcoming", DashboardPanel.UPCOMING_DAYS), model.dueUpcoming,
                 a -> dueDate(a) + escape(a.getDescription()) + projectSuffix(a), actionNavigation, null);
+        section(plan, "dueProjects", msg("dashboard.due.projects"), model.dueProjects,
+                p -> "<b>" + dateFormat.format(p.getDueDate()) + "</b> " + escape(p.getDescription()),
+                projectNavigation, null);
         section(plan, "today", msg("dashboard.today"), model.today,
                 a -> time(a, false) + escape(a.description()) + projectSuffix(a.action()),
                 a -> actionNavigation.accept(a.action()),
@@ -207,15 +227,16 @@ public final class DashboardPanel extends JPanel implements Scrollable {
                 msg("dashboard.waiting.none"));
 
         JPanel review = group(msg("dashboard.group.review"));
+        goals(review, model.goals);
         section(review, "someday", msg("dashboard.someday"), model.somedayMaybe,
                 f -> escape(f.getDescription()), somedayNavigation, msg("dashboard.someday.none"));
         section(review, "stalled", msg("dashboard.stalled"), model.stalledProjects,
-                p -> indent(p) + escape(p.project().getDescription()), p -> openProject(p.project()),
+                p -> indent(p) + escape(p.project().getDescription()), p -> projectNavigation.accept(p.project()),
                 msg("dashboard.stalled.none"));
         section(review, "projects", msg("dashboard.projects"), model.activeProjects,
                 p -> indent(p) + escape(p.project().getDescription()) + " <font color='gray'>("
                         + msg("dashboard.actions", p.activeActions()) + ")</font>",
-                p -> openProject(p.project()), msg("dashboard.projects.none"));
+                p -> projectNavigation.accept(p.project()), msg("dashboard.projects.none"));
 
         JPanel columns = new JPanel(new GridLayout(1, 2, 16, 0));
         columns.setOpaque(false);
@@ -225,6 +246,58 @@ public final class DashboardPanel extends JPanel implements Scrollable {
         columns.add(column(followUp, review));
         add(Box.createVerticalStrut(16));
         add(columns);
+    }
+
+    private void goals(JPanel target, List<GoalInfo> goals) {
+        sectionHeader(target, "goals", msg("dashboard.goals"), goals.size());
+        if (goals.isEmpty()) {
+            target.add(text("<html><i>" + escape(msg("dashboard.goals.none")) + "</i></html>"));
+            return;
+        }
+        boolean showAll = expanded.contains("goals") || goals.size() <= COLLAPSED_ROWS + 1;
+        int shown = showAll ? goals.size() : COLLAPSED_ROWS;
+        for (int i = 0; i < shown; i++) {
+            GoalInfo info = goals.get(i);
+            Goal goal = info.goal();
+            String achieved = goal.getAchievedDate() == null ? ""
+                    : " <font color='gray'>(" + escape(msg("dashboard.goal.achieved")) + ")</font>";
+            target.add(link("<html><b>" + escape(goal.getDescr()) + "</b>" + achieved + "</html>",
+                    () -> goalNavigation.accept(goal)));
+            if (info.projects().isEmpty()) {
+                target.add(text("<html>&nbsp;&nbsp;&nbsp;<i>"
+                        + escape(msg("dashboard.goal.no.projects")) + "</i></html>"));
+            } else {
+                String key = "goal.projects." + goal.getID();
+                boolean allProjects = expanded.contains(key) || info.projects().size() <= COLLAPSED_ROWS + 1;
+                int projectCount = allProjects ? info.projects().size() : COLLAPSED_ROWS;
+                for (int j = 0; j < projectCount; j++) {
+                    Project project = info.projects().get(j);
+                    String done = project.isDone()
+                            ? " <font color='gray'>(" + escape(msg("dashboard.goal.project.done")) + ")</font>" : "";
+                    target.add(itemLink("<html>&nbsp;&nbsp;&nbsp;&#8627; " + escape(project.getDescription())
+                            + done + "</html>", () -> projectNavigation.accept(project), project));
+                }
+                if (info.projects().size() > COLLAPSED_ROWS + 1) {
+                    String label = allProjects ? msg("dashboard.show.less")
+                            : msg("dashboard.show.all", info.projects().size());
+                    target.add(link("<html>&nbsp;&nbsp;&nbsp;<i>" + escape(label) + "</i></html>", () -> {
+                        if (!expanded.remove(key)) {
+                            expanded.add(key);
+                        }
+                        refresh();
+                    }));
+                }
+            }
+        }
+        if (goals.size() > COLLAPSED_ROWS + 1) {
+            String label = showAll ? msg("dashboard.show.less") : msg("dashboard.show.all", goals.size());
+            target.add(link("<html><i>" + label + "</i></html>", () -> {
+                if (!expanded.remove("goals")) {
+                    expanded.add("goals");
+                }
+                refresh();
+            }));
+        }
     }
 
     private void attention(DashboardModel model) {
@@ -466,12 +539,22 @@ public final class DashboardPanel extends JPanel implements Scrollable {
         return project == null ? "" : " <font color='gray'>- " + escape(project.getDescription()) + "</font>";
     }
 
-    private void openProject(Project project) {
+    private static void openProject(Project project) {
         perform(ProjectsAction.class);
         EventQueue.invokeLater(() -> {
             ProjectsTreeTopComponent tc = ProjectsTreeTopComponent.findInstance();
             if (tc != null) {
                 tc.select(project);
+            }
+        });
+    }
+
+    private static void openGoal(Goal goal) {
+        perform(GoalsAction.class);
+        EventQueue.invokeLater(() -> {
+            GoalCtrl controller = GoalsCtrlLookup.getGoalsCtrl().getGoalCtrl(goal.getID());
+            if (controller != null) {
+                GoalsTopComponent.findInstance().select(controller);
             }
         });
     }
@@ -603,7 +686,8 @@ public final class DashboardPanel extends JPanel implements Scrollable {
         JLabel label = link(text, onClick);
         Topic topic = item instanceof Action action ? action.getTopic()
                 : item instanceof ScheduledRow scheduled ? scheduled.action().getTopic()
-                : item instanceof ProjectInfo info ? info.project().getTopic() : null;
+                : item instanceof ProjectInfo info ? info.project().getTopic()
+                : item instanceof Project project ? project.getTopic() : null;
         // White is the model's default background for topics without a chosen color.
         if (!Topic.isDefault(topic) && !Color.WHITE.equals(topic.getBackground())
                 && topic.getBackground().getAlpha() > 0) {

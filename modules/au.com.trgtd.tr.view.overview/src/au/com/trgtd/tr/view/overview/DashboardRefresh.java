@@ -18,6 +18,10 @@
 package au.com.trgtd.tr.view.overview;
 
 import au.com.trgtd.tr.util.Observer;
+import java.beans.PropertyChangeListener;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import javax.swing.SwingUtilities;
@@ -26,6 +30,10 @@ import org.openide.util.Lookup;
 import org.openide.util.LookupListener;
 import tr.model.Data;
 import tr.model.DataLookup;
+import tr.model.goals.ctrl.GoalCtrl;
+import tr.model.goals.ctrl.GoalsCtrl;
+import tr.model.goals.ctrl.GoalsCtrlLookup;
+import tr.model.goals.data.Goal;
 import tr.model.thought.Thought;
 
 /** Event-driven refresh; lifecycle methods run on the EDT. */
@@ -39,6 +47,9 @@ final class DashboardRefresh {
         }
     };
     private final LookupListener dataListener = event -> requestRefresh();
+    private final GoalsCtrl goalsCtrl = GoalsCtrlLookup.getGoalsCtrl();
+    private final PropertyChangeListener goalsListener = event -> requestRefresh();
+    private final Set<GoalCtrl> observedGoals = Collections.newSetFromMap(new IdentityHashMap<>());
     private final BooleanSupplier showing;
     private final Runnable render;
     private final Timer timer;
@@ -56,6 +67,7 @@ final class DashboardRefresh {
         if (!started) {
             started = true;
             dataResult.addLookupListener(dataListener);
+            goalsCtrl.addPropertyChangeListener(GoalsCtrl.PROP_GOALS_DATA, goalsListener);
             refresh();
         }
     }
@@ -64,17 +76,45 @@ final class DashboardRefresh {
         started = false;
         timer.stop();
         dataResult.removeLookupListener(dataListener);
+        goalsCtrl.removePropertyChangeListener(GoalsCtrl.PROP_GOALS_DATA, goalsListener);
         observe(null);
+        observeGoals(null);
     }
 
     void refresh() {
         timer.stop();
         if (started) {
-            observe(DataLookup.instance().lookup(Data.class));
+            Data data = DataLookup.instance().lookup(Data.class);
+            observe(data);
+            observeGoals(data);
             if (showing.getAsBoolean()) {
                 render.run();
             }
         }
+    }
+
+    private void observeGoals(Data data) {
+        Set<GoalCtrl> current = Collections.newSetFromMap(new IdentityHashMap<>());
+        if (data != null) {
+            for (Goal goal : data.getGoals()) {
+                GoalCtrl controller = goalsCtrl.getGoalCtrl(goal.getID());
+                if (controller != null) {
+                    current.add(controller);
+                }
+            }
+        }
+        for (GoalCtrl controller : observedGoals) {
+            if (!current.contains(controller)) {
+                controller.removePropertyChangeListener(goalsListener);
+            }
+        }
+        for (GoalCtrl controller : current) {
+            if (!observedGoals.contains(controller)) {
+                controller.addPropertyChangeListener(goalsListener);
+            }
+        }
+        observedGoals.clear();
+        observedGoals.addAll(current);
     }
 
     private void observe(Data data) {

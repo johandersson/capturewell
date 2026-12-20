@@ -70,7 +70,7 @@ public final class GoalsTopComponent extends Window
     private final ExplorerManager manager;
     private final OutlineView outlineView;
     private final JToolBar toolbar;
-    private final GoalNodeRoot rootNode;
+    private GoalNodeRoot rootNode;
 
     /**
      * Creates a new instance.
@@ -160,8 +160,8 @@ public final class GoalsTopComponent extends Window
         goalsCtrl.addPropertyChangeListener(GoalsCtrl.PROP_GOALS_DATA, (PropertyChangeEvent evt) -> {
             Data data = DataLookup.instance().lookup(Data.class);
             if (data != null) {
-                GoalNodeRoot rootNode1 = new GoalNodeRoot(outlineView, goalsCtrl.getRootGoal());
-                manager.setRootContext(rootNode1);
+                rootNode = new GoalNodeRoot(outlineView, goalsCtrl.getRootGoal());
+                manager.setRootContext(rootNode);
             }
         });
     }
@@ -274,6 +274,10 @@ public final class GoalsTopComponent extends Window
         }
 
         Node node = rootNode.find(goalCtrl.getID());
+        if (node == null) {
+            rootNode.setHideDone(false);
+            node = rootNode.find(goalCtrl.getID());
+        }
         if (node == null) {
             return;
         }

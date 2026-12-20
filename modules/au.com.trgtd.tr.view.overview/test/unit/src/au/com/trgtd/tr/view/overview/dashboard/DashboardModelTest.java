@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
+import java.util.Vector;
 import static org.junit.Assert.*;
 import org.junit.Test;
 import tr.model.Data;
@@ -32,6 +33,7 @@ import tr.model.action.ImportedCalendarOccurrences.Occurrence;
 import tr.model.project.Project;
 import tr.model.context.Context;
 import tr.model.future.Future;
+import tr.model.goals.data.Goal;
 import tr.model.thought.Thought;
 
 public class DashboardModelTest {
@@ -45,7 +47,42 @@ public class DashboardModelTest {
         assertTrue(model.activeProjects.isEmpty());
         assertTrue(model.waitingFor.isEmpty());
         assertTrue(model.somedayMaybe.isEmpty());
+        assertTrue(model.goals.isEmpty());
+        assertTrue(model.dueProjects.isEmpty());
         assertEquals(0, model.inboxCount);
+    }
+
+    @Test
+    public void goalsIncludeDirectLinkedProjectsAndDueProjectsIncludeAllUnfinishedDates() {
+        Data data = new Data();
+        Project later = project(data, "Later");
+        later.setDueDate(date(NOW.plusDays(90)));
+        Project overdue = project(data, "Overdue");
+        overdue.setDueDate(date(NOW.minusDays(1)));
+        Project nested = project(data, "Nested");
+        nested.setDueDate(date(NOW.plusDays(1)));
+        later.add(nested);
+        Project done = project(data, "Completed");
+        done.setDueDate(date(NOW.minusDays(5)));
+        done.setDone(true);
+        Project undated = project(data, "Undated");
+        for (Project project : List.of(later, overdue, done, undated)) {
+            data.getRootProjects().add(project);
+        }
+        Goal alpha = goal(data, "Alpha");
+        Goal beta = goal(data, "A finished goal");
+        beta.setAchievedDate(date(NOW));
+        data.getGoals().addAll(List.of(beta, alpha));
+        data.getGoalProjectsMap().put(alpha.getID(),
+                new Vector<>(List.of(nested.getID(), done.getID(), -123)));
+        data.getGoalProjectsMap().put(beta.getID(), new Vector<>(List.of(later.getID())));
+
+        DashboardModel model = DashboardModel.build(data, date(NOW), 2);
+
+        assertEquals(List.of(overdue, nested, later), model.dueProjects);
+        assertEquals(List.of(alpha, beta), model.goals.stream().map(DashboardModel.GoalInfo::goal).toList());
+        assertEquals(List.of(nested, done), model.goals.get(0).projects());
+        assertEquals(List.of(later), model.goals.get(1).projects());
     }
 
     @Test
@@ -416,6 +453,11 @@ public class DashboardModelTest {
         Project project = new Project(data);
         project.setDescription(name);
         return project;
+    }
+
+    private static Goal goal(Data data, String name) {
+        return new Goal(data.getNextID(), 1, null, name, null, null, null, null,
+                null, null, null, date(NOW), null, null, null);
     }
 
     private static Action scheduled(Data data, LocalDateTime when) {

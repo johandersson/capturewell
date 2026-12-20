@@ -18,6 +18,7 @@ dependencies {
     implementation(project(":au.com.trgtd.tr.view.collect"))
     implementation(project(":au.com.trgtd.tr.view.contexts"))
     implementation(project(":au.com.trgtd.tr.view.criteria"))
+    implementation(project(":au.com.trgtd.tr.view.goals"))
     implementation(project(":au.com.trgtd.tr.view.process"))
     implementation(project(":au.com.trgtd.tr.view.projects"))
     implementation(project(":au.com.trgtd.tr.view.reference"))

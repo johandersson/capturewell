@@ -17,11 +17,14 @@
  */
 package au.com.trgtd.tr.view.overview.dashboard;
 
+import au.com.trgtd.tr.appl.Constants;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import tr.model.Data;
 import tr.model.Item.Item;
 import tr.model.Item.ItemList;
@@ -32,6 +35,7 @@ import tr.model.action.ActionStateScheduled;
 import tr.model.action.ImportedCalendarOccurrences;
 import tr.model.action.ImportedCalendarOccurrences.Occurrence;
 import tr.model.future.Future;
+import tr.model.goals.data.Goal;
 import tr.model.project.Project;
 import tr.model.thought.Thought;
 
@@ -53,6 +57,9 @@ public final class DashboardModel {
 
     /** A project, its depth in the projects tree and its active action count. */
     public record ProjectInfo(Project project, int depth, int activeActions) {}
+
+    /** A goal and the projects directly linked to it. */
+    public record GoalInfo(Goal goal, List<Project> projects) {}
 
     /** A scheduled action or a projected occurrence, linked to its master action. */
     public record ScheduledRow(Action action, Date start, Date end, String description,
@@ -86,6 +93,10 @@ public final class DashboardModel {
     public final List<ProjectInfo> activeProjects = new ArrayList<>();
     /** Started, not done projects without any active action, in tree order. */
     public final List<ProjectInfo> stalledProjects = new ArrayList<>();
+    /** Unfinished projects with a due date, earliest first. */
+    public final List<Project> dueProjects = new ArrayList<>();
+    /** Goals and their directly linked projects. */
+    public final List<GoalInfo> goals = new ArrayList<>();
     public int inboxCount;
     public int doAsapCount;
     public int nextActionsCount;
@@ -95,6 +106,7 @@ public final class DashboardModel {
     private final long startTomorrow;
     private final long endUpcoming;
     private final long now;
+    private final Map<Integer, Project> projectsById = new HashMap<>();
 
     private DashboardModel(Date now, int upcomingDays) {
         this.now = now.getTime();
@@ -128,8 +140,29 @@ public final class DashboardModel {
                 model.inboxCount++;
             }
         }
-        model.visit(data.getRootProjects(), -1);
-        model.visit(data.getRootActions(), -1);
+        model.visit(data.getRootProjects(), -1, true);
+        model.visit(data.getRootActions(), -1, false);
+        for (Goal goal : data.getGoals()) {
+            if (goal.getID() == Constants.ID_ROOT_GOAL) {
+                continue;
+            }
+            List<Project> projects = new ArrayList<>();
+            List<Integer> ids = data.getGoalProjectsMap().get(goal.getID());
+            if (ids != null) {
+                for (Integer id : ids) {
+                    Project project = model.projectsById.get(id);
+                    if (project != null) {
+                        projects.add(project);
+                    }
+                }
+            }
+            model.goals.add(new GoalInfo(goal, projects));
+        }
+        model.goals.sort(Comparator.comparing((GoalInfo info) -> info.goal().getAchievedDate() != null)
+                .thenComparing(info -> info.goal().getDescr(),
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+        model.dueProjects.sort(Comparator.comparing(Project::getDueDate)
+                .thenComparing(Project::getDescription, String.CASE_INSENSITIVE_ORDER));
         model.somedayMaybe.addAll(data.getFutureManager().list());
         model.somedayMaybe.sort(Comparator.comparing(Future::getDescription, String.CASE_INSENSITIVE_ORDER));
         model.nextActions.sort(NEXT_ACTION_ORDER);
@@ -149,8 +182,14 @@ public final class DashboardModel {
     }
 
     /* Returns the number of active actions in the subtree of the project. */
-    private int visit(Project project, int depth) {
+    private int visit(Project project, int depth, boolean projectsTree) {
         boolean listed = depth >= 0 && !project.isDone();
+        if (depth >= 0 && projectsTree) {
+            projectsById.put(project.getID(), project);
+            if (listed && project.getDueDate() != null) {
+                dueProjects.add(project);
+            }
+        }
         int activeIndex = activeProjects.size();
         int stalledIndex = stalledProjects.size();
         int active = 0;
@@ -160,7 +199,7 @@ public final class DashboardModel {
                     active++;
                 }
             } else if (child instanceof Project sub) {
-                active += visit(sub, depth + 1);
+                active += visit(sub, depth + 1, projectsTree);
             }
         }
         if (listed) {

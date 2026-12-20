@@ -462,19 +462,19 @@ public class GoalsDAOImpl extends DAOImpl implements GoalsDAO {
     private Data data;
     private Map<Integer, Goal> goalMap;
     private Map<Integer, GoalDTO> goalDTOMap;
+    private final Lookup.Result<Data> dataResult = DataLookup.instance().lookupResult(Data.class);
 
     private GoalsDAOImpl() {
+        dataResult.addLookupListener((LookupEvent lookupEvent) -> {
+            initialise();
+            firePropertyChange(PROP_DATA, 0, 1);
+        });
         initialise();
     }
 
     private void initialise() {
         synchronized (this) {
             data = DataLookup.instance().lookup(Data.class);
-            Lookup.Result lookupResult = DataLookup.instance().lookupResult(Data.class);
-            lookupResult.addLookupListener((LookupEvent lookupEvent) -> {
-                initialise();
-                firePropertyChange(PROP_DATA, 0, 1);
-            });
             if (goalMap == null) {
                 goalMap = new HashMap<>();
             } else {

@@ -38,6 +38,10 @@ Main changes in 2026:
 
 See [CHANGELOG.md](CHANGELOG.md) for all important changes.
 
+The dashboard lists goals with links to their directly connected projects.
+Its planning section lists due actions first, then all unfinished projects with
+due dates, ordered by date.
+
 On first launch, Capturewell creates `Capturewell.trx` in your home directory
 with starter contexts. If that file already exists, Capturewell opens it
 instead of replacing it. Existing configured data files remain unchanged.

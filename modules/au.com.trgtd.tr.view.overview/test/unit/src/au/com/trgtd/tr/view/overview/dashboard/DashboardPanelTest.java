@@ -38,6 +38,7 @@ import tr.model.action.ActionStateScheduled;
 import tr.model.action.ImportedCalendarOccurrences.Occurrence;
 import tr.model.context.Context;
 import tr.model.future.Future;
+import tr.model.goals.data.Goal;
 import tr.model.project.Project;
 import tr.model.thought.Thought;
 import tr.model.topic.Topic;
@@ -45,6 +46,93 @@ import static org.junit.Assert.*;
 import static org.junit.Assume.assumeFalse;
 
 public class DashboardPanelTest {
+
+    @Test
+    public void goalsAndDueProjectsHaveClearGroupsAndNavigateToTheirItems() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            try {
+                Data data = new Data();
+                Action action = new Action(data);
+                action.setDescription("Due action");
+                action.setDueDate(new java.util.Date());
+                data.getRootActions().add(action);
+                Project project = new Project(data);
+                project.setDescription("Linked <project>");
+                project.setDueDate(new java.util.Date());
+                data.getRootProjects().add(project);
+                Goal goal = new Goal(data.getNextID(), 1, null, "Goal <one>", null, null,
+                        null, null, null, null, null, new java.util.Date(), null, null, null);
+                data.getGoals().add(goal);
+                data.getGoalProjectsMap().put(goal.getID(), new java.util.Vector<>(List.of(project.getID())));
+                DataLookup.instance().setData(data);
+                List<Goal> selectedGoals = new ArrayList<>();
+                List<Project> selectedProjects = new ArrayList<>();
+                DashboardPanel panel = new DashboardPanel(uri -> {}, a -> {}, f -> {}, url -> {},
+                        selectedGoals::add, selectedProjects::add);
+                panel.refresh();
+
+                List<JLabel> plan = labels(group(panel, "dashboard.group.plan"));
+                List<String> planText = plan.stream().map(JLabel::getText).toList();
+                int actions = planText.indexOf(NbBundle.getMessage(DashboardPanel.class, "dashboard.due.today") + " (1)");
+                int projects = planText.indexOf(NbBundle.getMessage(DashboardPanel.class, "dashboard.due.projects") + " (1)");
+                assertTrue(actions >= 0 && projects > actions);
+                JLabel dueProject = plan.stream().filter(label -> label.getText().contains("Linked &lt;project&gt;"))
+                        .findFirst().orElseThrow();
+                click(dueProject);
+
+                List<JLabel> review = labels(group(panel, "dashboard.group.review"));
+                JLabel goalLink = review.stream().filter(label -> label.getText().contains("Goal &lt;one&gt;"))
+                        .findFirst().orElseThrow();
+                JLabel projectLink = review.stream().filter(label -> label.getText().contains("Linked &lt;project&gt;"))
+                        .findFirst().orElseThrow();
+                assertTrue(review.indexOf(projectLink) > review.indexOf(goalLink));
+                click(goalLink);
+                click(projectLink);
+                assertEquals(List.of(goal), selectedGoals);
+                assertEquals(List.of(project, project), selectedProjects);
+            } finally {
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
+
+    @Test
+    public void longGoalProjectListsExpandWithoutHidingOtherGoals() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            try {
+                Data data = new Data();
+                Goal goal = new Goal(data.getNextID(), 1, null, "First goal", null, null,
+                        null, null, null, null, null, new java.util.Date(), null, null, null);
+                Goal other = new Goal(data.getNextID(), 1, null, "Second goal", null, null,
+                        null, null, null, null, null, new java.util.Date(), null, null, new java.util.Date());
+                data.getGoals().addAll(List.of(goal, other));
+                java.util.Vector<Integer> ids = new java.util.Vector<>();
+                for (int i = 0; i < 10; i++) {
+                    Project project = new Project(data);
+                    project.setDescription("Goal project " + i);
+                    data.getRootProjects().add(project);
+                    ids.add(project.getID());
+                }
+                data.getGoalProjectsMap().put(goal.getID(), ids);
+                DataLookup.instance().setData(data);
+                DashboardPanel panel = new DashboardPanel();
+                panel.refresh();
+                Component review = group(panel, "dashboard.group.review");
+                List<JLabel> before = labels(review);
+                assertEquals(8, before.stream().filter(label -> label.getText().contains("&#8627; Goal project")).count());
+                assertTrue(before.stream().anyMatch(label -> label.getText().contains("Second goal")
+                        && label.getText().contains("Achieved")));
+                String showAll = NbBundle.getMessage(DashboardPanel.class, "dashboard.show.all", 10);
+                click(before.stream().filter(label -> label.getText().contains(showAll)).findFirst().orElseThrow());
+                assertEquals(10, labels(group(panel, "dashboard.group.review")).stream()
+                        .filter(label -> label.getText().contains("&#8627; Goal project")).count());
+            } finally {
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
 
     @Test
     public void upcomingUnscheduledDueActionsAppearInPlanningAndOpenTheirAction() throws Exception {
@@ -136,7 +224,7 @@ public class DashboardPanelTest {
                 for (String key : List.of("dashboard.attention", "dashboard.group.plan", "dashboard.group.act",
                         "dashboard.group.followup", "dashboard.group.review")) {
                     Component card = group(panel, key);
-                    card.setSize(320, 200);
+                    card.setSize(320, Math.max(200, card.getPreferredSize().height));
                     layout(card);
                     java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(
                             card.getWidth(), card.getHeight(), java.awt.image.BufferedImage.TYPE_INT_ARGB);
