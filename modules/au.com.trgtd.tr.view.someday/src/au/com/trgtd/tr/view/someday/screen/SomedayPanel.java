@@ -124,6 +124,11 @@ public class SomedayPanel extends JPanel {
         }
     }
 
+    /** Flush the description before closing a temporary editor. */
+    public void flushTextEdits() {
+        changedDescription();
+    }
+
     private void addListeners() {
         descrFocusListener = new FocusAdapter() {
             @Override

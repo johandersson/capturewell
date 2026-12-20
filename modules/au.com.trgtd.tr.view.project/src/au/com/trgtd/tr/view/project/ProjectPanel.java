@@ -40,6 +40,7 @@ import javax.swing.event.DocumentListener;
 import net.miginfocom.swing.MigLayout;
 import org.openide.util.Lookup;
 import org.openide.util.LookupEvent;
+import org.openide.util.LookupListener;
 import org.openide.util.NbBundle;
 import org.openide.windows.WindowManager;
 import tr.model.Data;
@@ -79,14 +80,16 @@ public final class ProjectPanel extends JPanel { // implements Observer {
         initPanel();
         initModel(null);
         result = DataLookup.instance().lookupResult(Data.class);
-        result.addLookupListener((LookupEvent lookupEvent) -> {
-            dataChanged();
-        });
+        result.addLookupListener(dataLookupListener);
         dataChanged();
     }
 
     private void dataChanged() {
         Data data = this.getData();
+        if (observedData != null && observerCriterion != null) {
+            observedData.getPriorityCriterion().removeObserver(observerCriterion);
+        }
+        observedData = data;
         if (data == null) {
             return;
         }
@@ -95,7 +98,7 @@ public final class ProjectPanel extends JPanel { // implements Observer {
                 showHideCriteria();
             };
         }
-        getData().getPriorityCriterion().addObserver(observerCriterion);
+        data.getPriorityCriterion().addObserver(observerCriterion);
     }
 
     private Data getData() {
@@ -440,6 +443,26 @@ public final class ProjectPanel extends JPanel { // implements Observer {
             this.project.addPropertyChangeListener(Project.PROP_TOPIC, topicListener);
         }
         initView();
+    }
+
+    /** Flush delayed text edits before changing or closing an editor. */
+    public void flushTextEdits() {
+        changedDescription();
+        changedPurpose();
+        changedVision();
+        changedBrainstorm();
+        changedOrganise();
+    }
+
+    /** Release listeners when a temporary editor is no longer needed. */
+    public void disposeEditor() {
+        flushTextEdits();
+        initModel(null);
+        result.removeLookupListener(dataLookupListener);
+        if (observedData != null && observerCriterion != null) {
+            observedData.getPriorityCriterion().removeObserver(observerCriterion);
+        }
+        observedData = null;
     }
 
     /* Initialises the view form field values for the data model. */
@@ -858,6 +881,8 @@ public final class ProjectPanel extends JPanel { // implements Observer {
     private TRLabel createdDateLabel;
     private DateField createdDateField;
     private Lookup.Result result;
+    private final LookupListener dataLookupListener = (LookupEvent event) -> dataChanged();
+    private Data observedData;
     private Project project;
     private ComboBoxModel<Topic> topicsModel;
     private boolean updating;

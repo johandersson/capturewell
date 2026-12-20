@@ -45,9 +45,11 @@ due dates, ordered by date.
 Use **Tools > Weekly Review** for a guided review. The review requires an
 empty inbox and a current action in every unfinished project tree. Its calendar
 steps cover the previous two weeks, this week and the following two weeks;
-checklist notes can be opened and edited directly from the review.
-After opening an item in the main window, use **Tools > Weekly Review** again
-to return to the same step.
+checklist notes can be opened and edited directly from the review. Process
+inbox items in the guide, browse calendar events by week and day, and edit
+actions, projects, goals and Someday/Maybe items without leaving the review.
+Someday/Maybe items can be deleted or sent back to the inbox for processing;
+the review resumes at that step once the inbox is clear.
 
 On first launch, Capturewell creates `Capturewell.trx` in your home directory
 with starter contexts. If that file already exists, Capturewell opens it

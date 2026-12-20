@@ -148,6 +148,24 @@ public final class ActionPanel extends JPanel implements Observer {
         updating = false;
     }
 
+    /** Flush delayed text edits before changing or closing an editor. */
+    public void flushTextEdits() {
+        changedDescription();
+        changedSuccess();
+    }
+
+    /** Release listeners when a temporary editor is no longer needed. */
+    public void disposeEditor() {
+        flushTextEdits();
+        initModel(null);
+        ActionPrefs.getPrefs().removePreferenceChangeListener(prefsChangeListener);
+        if (observedData != null) {
+            observedData.getTimeCriterion().removeObserver(criteriaObserver);
+            observedData.getEnergyCriterion().removeObserver(criteriaObserver);
+            observedData.getPriorityCriterion().removeObserver(criteriaObserver);
+        }
+    }
+
     /*
      * Initialises the view form field values for the data model.
      */
@@ -1065,13 +1083,15 @@ if (ass.getDate() == null) {
         criteriaObserver = (Observable obs, Object arg) -> {
             changedCriteria();
         };
-        Data data = getData();
-        if (data != null) {
-            getData().getTimeCriterion().addObserver(criteriaObserver);
-            getData().getEnergyCriterion().addObserver(criteriaObserver);
-            getData().getPriorityCriterion().addObserver(criteriaObserver);
+        observedData = getData();
+        if (observedData != null) {
+            observedData.getTimeCriterion().addObserver(criteriaObserver);
+            observedData.getEnergyCriterion().addObserver(criteriaObserver);
+            observedData.getPriorityCriterion().addObserver(criteriaObserver);
         }
     }
+
+    private Data observedData;
 
     private void initPanel() {
         scheduledLabel = new TRLabel();

@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
+import javax.swing.JButton;
 import javax.swing.SwingUtilities;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -24,6 +25,11 @@ import tr.model.information.Information;
 import tr.model.project.Project;
 import tr.model.thought.Thought;
 import tr.model.topic.Topic;
+import au.com.trgtd.tr.view.process.ProcessPanel;
+import au.com.trgtd.tr.view.actn.ActionPanel;
+import au.com.trgtd.tr.view.project.ProjectPanel;
+import au.com.trgtd.tr.view.someday.screen.SomedayPanel;
+import javax.swing.text.JTextComponent;
 
 public class WeeklyReviewTest {
     private static final ZoneId ZONE = ZoneId.of("America/New_York");
@@ -91,6 +97,26 @@ public class WeeklyReviewTest {
     }
 
     @Test
+    public void calendarShowsOverlappingEventsOnEachDayWithoutIncludingExclusiveEnd() {
+        Data data = new Data();
+        LocalDate first = TODAY.with(java.time.DayOfWeek.MONDAY).minusWeeks(2);
+        Action series = scheduled(data, first.minusDays(10), "Spanning event");
+        data.getRootActions().add(series);
+        try {
+            TestOccurrencesProvider.SERIES.put(series, List.of(new Occurrence(
+                    date(first.minusDays(1)), date(first.plusDays(2)), "Spanning event", "one", true)));
+            WeeklyReviewModel model = build(data);
+            assertEquals(1, model.calendar.size());
+            WeeklyReviewModel.CalendarRow event = model.calendar.get(0);
+            assertTrue(WeeklyReviewPanel.occursOn(event, first, ZONE));
+            assertTrue(WeeklyReviewPanel.occursOn(event, first.plusDays(1), ZONE));
+            assertFalse(WeeklyReviewPanel.occursOn(event, first.plusDays(2), ZONE));
+        } finally {
+            TestOccurrencesProvider.SERIES.clear();
+        }
+    }
+
+    @Test
     public void checklistsIncludeAllSupportedNoteOwnersAndAllProjectTrees() {
         Data data = new Data();
         Thought thought = new Thought(data.getNextID());
@@ -147,7 +173,7 @@ public class WeeklyReviewTest {
                 panel.advance();
                 assertFalse(finished[0]);
                 assertTrue(containsText(panel, "projects need a current action"));
-                assertTrue(listContains(panel, "Needs an action: New empty project"));
+                assertNotNull(findButton(panel, "Needs an action: New empty project"));
                 empty.add(new Action(data));
                 data.getThoughtManager().add(new Thought(data.getNextID()));
                 panel.advance();
@@ -162,6 +188,191 @@ public class WeeklyReviewTest {
                 panel.advance();
                 assertFalse(finished[0]);
                 assertTrue(containsText(panel, "data file changed"));
+            } finally {
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
+
+    @Test
+    public void inboxCanBeProcessedInsideTheReview() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            try {
+                Data data = new Data();
+                DataLookup.instance().setData(data);
+                Thought thought = new Thought(data.getNextID());
+                thought.setDescription("Process inside review");
+                data.getThoughtManager().add(thought);
+                WeeklyReviewPanel panel = new WeeklyReviewPanel(data, () -> { });
+                assertNotNull(findComponent(panel, ProcessPanel.class));
+                findButton(panel, "Process Item").doClick();
+                assertTrue(thought.isProcessed());
+                assertEquals("Process inside review",
+                        data.getRootActions().getChildren(Action.class).get(0).getDescription());
+                panel.advance();
+                assertTrue(containsText(panel, "Step 2 of 10"));
+            } finally {
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
+
+    @Test
+    public void reviewRefreshesAnInboxItemProcessedInAnotherView() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            try {
+                Data data = new Data();
+                DataLookup.instance().setData(data);
+                Thought first = new Thought(data.getNextID());
+                first.setDescription("First");
+                Thought second = new Thought(data.getNextID());
+                second.setDescription("Second");
+                data.getThoughtManager().add(first);
+                data.getThoughtManager().add(second);
+                WeeklyReviewPanel panel = new WeeklyReviewPanel(data, () -> { });
+                first.setProcessed(true);
+                panel.refresh();
+                findButton(panel, "Process Item").doClick();
+                assertTrue(second.isProcessed());
+                assertEquals(1, data.getRootActions().size());
+                assertEquals("Second", data.getRootActions().getChildren(Action.class).get(0).getDescription());
+            } finally {
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
+
+    @Test
+    public void refreshingVisibleReviewPreservesUnfinishedInboxEdits() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            WeeklyReviewPanel panel = null;
+            try {
+                Data data = new Data();
+                DataLookup.instance().setData(data);
+                Thought thought = new Thought(data.getNextID());
+                thought.setDescription("Original");
+                data.getThoughtManager().add(thought);
+                panel = new WeeklyReviewPanel(data, () -> { });
+                panel.addNotify();
+                ProcessPanel process = findComponent(panel, ProcessPanel.class);
+                field(process, "descrField").setText("Unfinished edit");
+                panel.refresh();
+                assertSame(process, findComponent(panel, ProcessPanel.class));
+                assertEquals("Unfinished edit", field(process, "descrField").getText());
+                assertEquals("Unfinished edit", thought.getProcessingDraft().description);
+                findButton(panel, "Process Item").doClick();
+                assertEquals("Unfinished edit",
+                        data.getRootActions().getChildren(Action.class).get(0).getDescription());
+            } finally {
+                if (panel != null) {
+                    panel.removeNotify();
+                }
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
+
+    @Test
+    public void somedayReprocessingReturnsToReviewAfterInboxIsClear() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            try {
+                Data data = new Data();
+                DataLookup.instance().setData(data);
+                Future future = new Future(data.getNextID());
+                future.setDescription("New possibility");
+                future.setNotes("Keep these notes");
+                data.getFutureManager().add(future);
+                WeeklyReviewPanel panel = new WeeklyReviewPanel(data, () -> { });
+                for (int i = 0; i < 8; i++) {
+                    panel.advance();
+                }
+                assertTrue(containsText(panel, "Step 9 of 10"));
+                panel.sendToInbox(future);
+                assertTrue(containsText(panel, "Step 1 of 10"));
+                assertEquals(0, data.getFutureManager().size());
+                assertEquals("Keep these notes", data.getThoughtManager().list().get(0).getNotes());
+                panel.advance();
+                assertTrue(containsText(panel, "Step 1 of 10"));
+                findButton(panel, "Process Item").doClick();
+                panel.advance();
+                assertTrue(containsText(panel, "Step 9 of 10"));
+            } finally {
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
+
+    @Test
+    public void calendarRendersEventsInWeekAndDayGrids() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            try {
+                Data data = new Data();
+                DataLookup.instance().setData(data);
+                LocalDate today = LocalDate.now();
+                Action current = scheduled(data, today, "Current event");
+                Action upcoming = scheduled(data, today.plusWeeks(2), "Future event");
+                data.getRootActions().add(current);
+                data.getRootActions().add(upcoming);
+                WeeklyReviewPanel panel = new WeeklyReviewPanel(data, () -> { });
+                for (int i = 0; i < 3; i++) {
+                    panel.advance();
+                }
+                assertEquals(3, countWeekGrids(panel));
+                assertNotNull(findButton(panel, "Current event"));
+                assertNull(findButton(panel, "Future event"));
+                panel.advance();
+                assertEquals(2, countWeekGrids(panel));
+                assertNotNull(findButton(panel, "Future event"));
+                assertNull(findButton(panel, "Current event"));
+            } finally {
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
+
+    @Test
+    public void temporaryEditorsFlushPendingTextBeforeClosing() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            try {
+                Data data = new Data();
+                DataLookup.instance().setData(data);
+                Action action = new Action(data);
+                ActionPanel actionEditor = new ActionPanel();
+                actionEditor.initModel(action);
+                actionEditor.addNotify();
+                field(actionEditor, "descriptionText").setText("Edited action");
+                field(actionEditor, "successText").setText("Edited outcome");
+                actionEditor.removeNotify();
+                actionEditor.disposeEditor();
+                assertEquals("Edited action", action.getDescription());
+                assertEquals("Edited outcome", action.getSuccess());
+
+                Project project = project(data, "Before");
+                ProjectPanel projectEditor = new ProjectPanel();
+                projectEditor.initModel(project);
+                projectEditor.addNotify();
+                field(projectEditor, "descriptionText").setText("Edited project");
+                field(projectEditor, "purposeTextArea").setText("Edited purpose");
+                projectEditor.removeNotify();
+                projectEditor.disposeEditor();
+                assertEquals("Edited project", project.getDescription());
+                assertEquals("Edited purpose", project.getPurpose());
+
+                Future future = new Future(data.getNextID());
+                SomedayPanel futureEditor = new SomedayPanel();
+                futureEditor.initModel(future);
+                futureEditor.addNotify();
+                field(futureEditor, "descrField").setText("Edited someday");
+                futureEditor.removeNotify();
+                futureEditor.flushTextEdits();
+                futureEditor.initModel(null);
+                assertEquals("Edited someday", future.getDescription());
             } finally {
                 DataLookup.instance().setData(original);
             }
@@ -209,20 +420,54 @@ public class WeeklyReviewTest {
         return false;
     }
 
-    private static boolean listContains(java.awt.Container parent, String text) {
+    private static JButton findButton(java.awt.Container parent, String text) {
         for (java.awt.Component child : parent.getComponents()) {
-            if (child instanceof javax.swing.JList<?> list) {
-                for (int i = 0; i < list.getModel().getSize(); i++) {
-                    if (list.getModel().getElementAt(i).toString().contains(text)) {
-                        return true;
-                    }
+            if (child instanceof JButton button && button.getText() != null && button.getText().contains(text)) {
+                return button;
+            }
+            if (child instanceof java.awt.Container nested) {
+                JButton result = findButton(nested, text);
+                if (result != null) {
+                    return result;
                 }
             }
-            if (child instanceof java.awt.Container nested && listContains(nested, text)) {
-                return true;
+        }
+        return null;
+    }
+
+    private static <T> T findComponent(java.awt.Container parent, Class<T> type) {
+        for (java.awt.Component child : parent.getComponents()) {
+            if (type.isInstance(child)) {
+                return type.cast(child);
+            }
+            if (child instanceof java.awt.Container nested) {
+                T result = findComponent(nested, type);
+                if (result != null) {
+                    return result;
+                }
             }
         }
-        return false;
+        return null;
+    }
+
+    private static int countWeekGrids(java.awt.Container parent) {
+        int count = parent.getLayout() instanceof java.awt.GridLayout grid && grid.getColumns() == 7 ? 1 : 0;
+        for (java.awt.Component child : parent.getComponents()) {
+            if (child instanceof java.awt.Container nested) {
+                count += countWeekGrids(nested);
+            }
+        }
+        return count;
+    }
+
+    private static JTextComponent field(Object panel, String name) {
+        try {
+            var field = panel.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return (JTextComponent) field.get(panel);
+        } catch (ReflectiveOperationException ex) {
+            throw new AssertionError(ex);
+        }
     }
 
     private static WeeklyReviewModel build(Data data) {

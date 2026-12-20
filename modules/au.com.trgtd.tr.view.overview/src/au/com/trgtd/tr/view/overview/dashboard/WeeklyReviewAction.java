@@ -5,6 +5,10 @@
 package au.com.trgtd.tr.view.overview.dashboard;
 
 import java.awt.Dialog;
+import java.awt.GraphicsConfiguration;
+import java.awt.Insets;
+import java.awt.Rectangle;
+import java.awt.Toolkit;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.JDialog;
@@ -56,6 +60,11 @@ public final class WeeklyReviewAction extends CallableSystemAction {
             }
         });
         dialog.pack();
+        GraphicsConfiguration config = dialog.getGraphicsConfiguration();
+        Rectangle bounds = config.getBounds();
+        Insets insets = Toolkit.getDefaultToolkit().getScreenInsets(config);
+        dialog.setSize(Math.min(dialog.getWidth(), bounds.width - insets.left - insets.right),
+                Math.min(dialog.getHeight(), bounds.height - insets.top - insets.bottom));
         dialog.setLocationRelativeTo(WindowManager.getDefault().getMainWindow());
         dialog.setVisible(true);
     }

@@ -1061,6 +1061,17 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
         }
     }
 
+    /** Refresh after another view processes or removes the current inbox item. */
+    public void refreshIfNeeded() {
+        if (!hasCurrentThought()) {
+            initModel();
+        }
+    }
+
+    private boolean hasCurrentThought() {
+        return thought != null && !thought.isProcessed() && thoughtManager.list().contains(thought);
+    }
+
     private void initialiseProcessingModel() {
         newProjectCheck.setSelected(false);        
         newProjectField.setEnabled(false);
@@ -1190,6 +1201,10 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
     /** Process the current item. */
     @Override
     public void process() {
+        if (!hasCurrentThought()) {
+            initModel();
+            return;
+        }
         saveDraft();
         if (delegationResponse) {
             processDelegationResponse();
@@ -1750,6 +1765,10 @@ public final class ProcessPanel extends JPanel implements Observer, ProcessCooki
 
     @Override
     public void processAdd() {
+        if (!hasCurrentThought()) {
+            initModel();
+            return;
+        }
         if (!canProcessAdd()) {
             return;
         }

@@ -28,7 +28,7 @@ import tr.model.thought.Thought;
 
 /** Snapshot used by the weekly review; no changes are made while reviewing. */
 final class WeeklyReviewModel {
-    record CalendarRow(Action action, Date start, String description, boolean allDay) {}
+    record CalendarRow(Action action, Date start, Date end, String description, boolean allDay) {}
     record ChecklistRow(Object item, String type, String description) {}
 
     final List<Thought> inbox = new ArrayList<>();
@@ -146,12 +146,17 @@ final class WeeklyReviewModel {
             for (var occurrence : ImportedCalendarOccurrences.between(action, from, to)) {
                 if (occurrence.start() != null && occurrence.end() != null
                         && occurrence.start().before(to) && occurrence.end().after(from)) {
-                    calendar.add(new CalendarRow(action, occurrence.start(), occurrence.description(), occurrence.allDay()));
+                    calendar.add(new CalendarRow(action, occurrence.start(), occurrence.end(),
+                            occurrence.description(), occurrence.allDay()));
                 }
             }
-        } else if (scheduled.getDate() != null && !scheduled.getDate().before(from)
-                && scheduled.getDate().before(to)) {
-            calendar.add(new CalendarRow(action, scheduled.getDate(), action.getDescription(), false));
+        } else if (scheduled.getDate() != null) {
+            Date start = scheduled.getDate();
+            long duration = scheduled.getDurationHours() * 3600L + scheduled.getDurationMinutes() * 60L;
+            Date end = Date.from(start.toInstant().plusSeconds(duration));
+            if (start.before(to) && (end.after(from) || !start.before(from))) {
+                calendar.add(new CalendarRow(action, start, end, action.getDescription(), false));
+            }
         }
     }
 

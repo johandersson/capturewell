@@ -354,7 +354,7 @@ public final class DashboardPanel extends JPanel implements Scrollable {
         return panel;
     }
 
-    private static final class DashboardCard extends JPanel {
+    static final class DashboardCard extends JPanel {
         private static final long serialVersionUID = 1L;
         private final DropShadowBorder shadow = new DropShadowBorder(
                 Color.BLACK, 4, 0.12f, 8, false, false, true, true);
@@ -740,7 +740,7 @@ public final class DashboardPanel extends JPanel implements Scrollable {
         }
     }
 
-    private static Color linkColor() {
+    static Color linkColor() {
         Color c = UIManager.getColor("Component.linkColor");
         if (c == null) {
             c = UIManager.getColor("nb.html.link.foreground");
