@@ -37,6 +37,7 @@ Main changes in 2026:
 - Runs on Java 27 and NetBeans Platform 31
 - Much faster startup and faster review tabs and calendar
 - Fixes for Review Actions tabs that showed the wrong actions or lost columns
+- Weekly Review Wizard
 
 See [CHANGELOG.md](CHANGELOG.md) for all important changes.
 
