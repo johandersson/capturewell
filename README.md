@@ -29,7 +29,7 @@ Main changes in 2026:
 
 - Import calendar events from iCalendar (ICS) files, with the option to skip
   historical events
-- Manually import events from a connected Google Calendar
+- Import events from a connected Google Calendar
 - Archive historical calendar events
 - Edit notes inline with formatting, bullets and checklists
 - Plan and capture work from the dashboard
@@ -37,7 +37,8 @@ Main changes in 2026:
 - Runs on Java 27 and NetBeans Platform 31
 - Much faster startup and faster review tabs and calendar
 - Fixes for Review Actions tabs that showed the wrong actions or lost columns
-- Weekly Review Wizard
+- Weekly Review Wizard!
+- Checklists in notes (that can be used in weekly review and reference notes).
 
 See [CHANGELOG.md](CHANGELOG.md) for all important changes.
 
