@@ -15,7 +15,7 @@ Getting Things Done methodology.
 > maintained by Johan Andersson and is not affiliated with or endorsed by
 > Avente Pty Ltd or the upstream project.
 
-The original program was created by Jeremy Moore at Avente Pty Ltd. We also
+The original program was created by Jeremy Moore at Avente Pty Ltd (C). We also
 thank Urs Joss, Radek Cap, degrown, selfemp and all ThinkingRock contributors.
 
 The ocean photograph is [Blue ocean surface](https://commons.wikimedia.org/wiki/File:Blue_ocean_surface_(Unsplash).jpg)
