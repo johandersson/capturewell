@@ -1,7 +1,7 @@
 [![License](https://img.shields.io/github/license/johandersson/capturewell)](LICENSE)
 [![Build](https://img.shields.io/github/actions/workflow/status/johandersson/capturewell/build.yml?branch=main)](https://github.com/johandersson/capturewell/actions?query=branch%3Amain)
 
-# Capturewell 1.0
+# Capturewell 1.0 for GTD
 
 Capturewell is a desktop application for managing tasks and projects using the
 Getting Things Done methodology.
