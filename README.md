@@ -6,7 +6,7 @@
 Capturewell is a desktop application for managing tasks and projects using the
 Getting Things Done methodology.
 
-“Getting Things Done” and “GTD”, "GTD Weekly Review", and "Mind Like Water", are trademarks of David Allen Company. Capturewell is independent and is not affiliated with or endorsed by David Allen Company.
+**“Getting Things Done”, “GTD”, "GTD Weekly Review", and "Mind Like Water", are trademarks of David Allen Company. Capturewell is independent and is not affiliated with or endorsed by David Allen Company.**
 
 > **This is a fork.** It is a modified version of
 > [ThinkingRock](https://github.com/thinkingrock-gtd/tr-pc), originally
