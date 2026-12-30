@@ -97,7 +97,7 @@ public class ExtractSomedayMaybe {
             out.write("<someday>\r\n");
             out.write("<created>" + df.format(future.getCreated()) + "</created>\r\n");
             out.write("<descr>" + escape(future.getDescription()) + "</descr>\r\n");
-            out.write("<topic>" + escape(future.getTopic().getName()) + "</topic>\r\n");
+            out.write("<topic>" + escape(ExtractUtils.getTopicName(future.getTopic())) + "</topic>\r\n");
             out.write("<notes>" + escape(future.getNotes().trim()) + "</notes>\r\n");
             if (future.getTickle() != null) {
                 out.write("<tickle>" + df.format(future.getTickle()) + "</tickle>\r\n");                            

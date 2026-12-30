@@ -224,7 +224,7 @@ public class ExtractProjectOutline {
         out.write("<priority>" + getPriority(project.getPriority()) + "</priority>\r\n");
         out.write("<notes>" + escape(project.getNotes().trim()) + "</notes>\r\n");
         out.write("<done>" + project.isDone() + "</done>\r\n");
-        out.write("<topic>" + escape(project.getTopic().getName()) + "</topic>\r\n");
+        out.write("<topic>" + escape(ExtractUtils.getTopicName(project.getTopic())) + "</topic>\r\n");
         out.write("</item>\r\n");
 
         for (Item item : project.getChildren()) {

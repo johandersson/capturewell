@@ -35,8 +35,10 @@ import au.com.trgtd.tr.extract.criteria.ValueIDsProviderTime;
 import tr.model.action.Action;
 import tr.model.action.ActionStateDelegated;
 import tr.model.action.ActionStateScheduled;
+import tr.model.context.Context;
 import tr.model.criteria.Value;
 import tr.model.project.Project;
+import tr.model.topic.Topic;
 
 /**
  * Extract projects outline data as XML.
@@ -210,7 +212,10 @@ public class ExtractUtils {
     }
 
     public static synchronized String getContext(Action action) {
-        String context = action.getContext().getName().trim();
+        String context = getContextName(action.getContext());
+        if (context.isEmpty()) {
+            return "";
+        }
         if (!context.startsWith("@")) {
             context = "@" + context;
         }
@@ -218,7 +223,17 @@ public class ExtractUtils {
     }
 
     public static synchronized String getTopic(Action action) {
-        return "\u2302" + escape(action.getTopic().getName());
+        String topic = getTopicName(action.getTopic());
+        return topic.isEmpty() ? "" : "\u2302" + escape(topic);
+    }
+
+    public static synchronized String getContextName(Context context) {
+        return context == null || context.getID() == Constants.ID_DEFAULT_CONTEXT
+                ? "" : context.getName().trim();
+    }
+
+    public static synchronized String getTopicName(Topic topic) {
+        return Topic.isDefault(topic) ? "" : topic.getName();
     }
 
     public static synchronized boolean hasTime(Date date) {

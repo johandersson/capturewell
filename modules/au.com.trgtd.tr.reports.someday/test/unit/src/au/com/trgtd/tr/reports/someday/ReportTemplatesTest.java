@@ -103,6 +103,27 @@ public class ReportTemplatesTest {
     }
 
     @Test
+    public void somedayReportOmitsUnsetAreaOfFocus() throws Exception {
+        String xml = "<somedays><someday><created>2024-01-01</created>"
+                + "<descr>Sample task</descr><topic></topic><notes></notes>"
+                + "</someday></somedays>";
+        Path file = Path.of("release", "resource", "reports", "SomedayA4.jasper");
+        JRXmlDataSource data = new JRXmlDataSource(
+                new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)), "/somedays/someday");
+
+        JasperPrint print = JasperFillManager.fillReport(file.toString(), new HashMap<>(), data);
+
+        List<String> text = print.getPages().get(0).getElements().stream()
+                .filter(JRPrintText.class::isInstance)
+                .map(JRPrintText.class::cast)
+                .map(JRPrintText::getFullText)
+                .collect(Collectors.toList());
+        assertTrue(text.contains("Sample task"));
+        assertFalse(text.contains("Sample task \u2302"));
+        assertFalse(text.stream().anyMatch(value -> value.contains("None")));
+    }
+
+    @Test
     public void allCompiledReportsFillWithSampleData() throws Exception {
         List<Path> reports;
         try (Stream<Path> paths = Files.walk(Path.of(".."))) {

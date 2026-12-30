@@ -43,7 +43,7 @@
         <band height="31" splitType="Stretch">
             <element kind="line" forecolor="#CCCCCC" height="1" key="line-3" width="535" x="0" y="1"/>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="11" key="textField" markup="styled" pattern="" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" rotation="None" textAdjust="StretchHeight" width="535" x="0" y="4">
-                <expression class="java.lang.String"><![CDATA[$F{descr} + " \u2302" + $F{topic}]]></expression>
+                <expression class="java.lang.String"><![CDATA[$F{descr} + ($F{topic} == null || $F{topic}.isBlank() ? "" : " \u2302" + $F{topic})]]></expression>
             </element>
             <element kind="textField" blankWhenNull="true" evaluationTime="Auto" fontName="DejaVu Sans" fontSize="9.0" height="11" key="textField" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" textAdjust="StretchHeight" width="535" x="0" y="16">
                 <expression class="java.lang.String"><![CDATA[$F{notes}]]></expression>

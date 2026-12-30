@@ -62,11 +62,11 @@
                     <expression class="java.lang.String"><![CDATA[$F{check} + " " + $F{descr} +
 ($F{start-date} == null ? "" : " Start: " + $F{start-date}) +
 ($F{due-date} == null ? "" : " Due: " + $F{due-date}) +
-($F{priority} == null ? "" : " " + $F{priority})]]></expression>
+($F{priority} == null || $F{priority}.isBlank() ? "" : " " + $F{priority})]]></expression>
                     <printWhenExpression><![CDATA[Boolean.TRUE]]></printWhenExpression>
                 </element>
                 <element kind="textField" fontSize="9.0" height="12" markup="styled" width="521" x="10" y="15">
-                    <expression class="java.lang.String"><![CDATA["\u2302" + $F{topic}]]></expression>
+                    <expression class="java.lang.String"><![CDATA[($F{topic} == null || $F{topic}.isBlank() ? "" : "\u2302" + $F{topic})]]></expression>
                 </element>
                 <element kind="textField" bold="false" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" textAdjust="StretchHeight" width="521" x="10" y="32">
                     <expression class="java.lang.String"><![CDATA[($F{purpose} == null ? "" : "Purpose:\n" + $F{purpose} + "\n\n") +
@@ -102,7 +102,7 @@
                 <expression class="java.lang.String"><![CDATA[$F{check} + " " + $F{descr} +
 ($F{start-date} == null ? "" : " Start: " + $F{start-date}) +
 ($F{due-date} == null ? "" : " Due: " + $F{due-date}) +
-($F{priority} == null ? "" : " " + $F{priority})]]></expression>
+($F{priority} == null || $F{priority}.isBlank() ? "" : " " + $F{priority})]]></expression>
                 <printWhenExpression><![CDATA[Boolean.valueOf(Integer.parseInt($F{indent}) == 1 && $F{type}.equals("P"))]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="535" x="10" y="1">
@@ -117,7 +117,7 @@
                 <expression class="java.lang.String"><![CDATA[$F{check} + " " + $F{descr} +
 ($F{start-date} == null ? "" : " Start: " + $F{start-date}) +
 ($F{due-date} == null ? "" : " Due: " + $F{due-date}) +
-($F{priority} == null ? "" : " " + $F{priority})]]></expression>
+($F{priority} == null || $F{priority}.isBlank() ? "" : " " + $F{priority})]]></expression>
                 <printWhenExpression><![CDATA[Boolean.valueOf(Integer.parseInt($F{indent}) == 2 && $F{type}.equals("P"))]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="525" x="20" y="1">
@@ -132,7 +132,7 @@
                 <expression class="java.lang.String"><![CDATA[$F{check} + " " + $F{descr} +
 ($F{start-date} == null ? "" : " Start: " + $F{start-date}) +
 ($F{due-date} == null ? "" : " Due: " + $F{due-date}) +
-($F{priority} == null ? "" : " " + $F{priority})]]></expression>
+($F{priority} == null || $F{priority}.isBlank() ? "" : " " + $F{priority})]]></expression>
                 <printWhenExpression><![CDATA[Boolean.valueOf(Integer.parseInt($F{indent}) == 3 && $F{type}.equals("P"))]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="515" x="30" y="1">
@@ -147,7 +147,7 @@
                 <expression class="java.lang.String"><![CDATA[$F{check} + " " + $F{descr} +
 ($F{start-date} == null ? "" : " Start: " + $F{start-date}) +
 ($F{due-date} == null ? "" : " Due: " + $F{due-date}) +
-($F{priority} == null ? "" : " " + $F{priority})]]></expression>
+($F{priority} == null || $F{priority}.isBlank() ? "" : " " + $F{priority})]]></expression>
                 <printWhenExpression><![CDATA[Boolean.valueOf(Integer.parseInt($F{indent}) == 4 && $F{type}.equals("P"))]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="505" x="40" y="1">
@@ -162,7 +162,7 @@
                 <expression class="java.lang.String"><![CDATA[$F{check} + " " + $F{descr} +
 ($F{start-date} == null ? "" : " Start: " + $F{start-date}) +
 ($F{due-date} == null ? "" : " Due: " + $F{due-date}) +
-($F{priority} == null ? "" : " " + $F{priority})]]></expression>
+($F{priority} == null || $F{priority}.isBlank() ? "" : " " + $F{priority})]]></expression>
                 <printWhenExpression><![CDATA[Boolean.valueOf(Integer.parseInt($F{indent}) == 5 && $F{type}.equals("P"))]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="495" x="50" y="1">
@@ -177,7 +177,7 @@
                 <expression class="java.lang.String"><![CDATA[$F{check} + " " + $F{descr} +
 ($F{start-date} == null ? "" : " Start: " + $F{start-date}) +
 ($F{due-date} == null ? "" : " Due: " + $F{due-date}) +
-($F{priority} == null ? "" : " " + $F{priority})]]></expression>
+($F{priority} == null || $F{priority}.isBlank() ? "" : " " + $F{priority})]]></expression>
                 <printWhenExpression><![CDATA[Boolean.valueOf(Integer.parseInt($F{indent}) > 5 && $F{type}.equals("P"))]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="485" x="60" y="1">

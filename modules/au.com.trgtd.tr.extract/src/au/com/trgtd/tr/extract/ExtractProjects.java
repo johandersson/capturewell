@@ -127,7 +127,7 @@ public class ExtractProjects {
         if (thought != null) {
             out.write("<thought>" + escape(thought.getDescription()) + "</thought>\r\n");
         }
-        out.write("<topic>" + escape(project.getTopic().getName()) + "</topic>\r\n");
+        out.write("<topic>" + escape(ExtractUtils.getTopicName(project.getTopic())) + "</topic>\r\n");
         out.write("<desc>" + escape(project.getDescription()) + "</desc>\r\n");
         out.write("<purpose>" + escape(project.getPurpose()) + "</purpose>\r\n");
         out.write("<success>" + escape(project.getVision()) + "</success>\r\n");

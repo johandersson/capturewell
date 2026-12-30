@@ -54,7 +54,6 @@ import tr.model.thought.Thought;
 public class ExtractActions {
 
     private static final Logger LOG = Logger.getLogger("tr.extract");
-    private static final String TEXT_NONE = NbBundle.getMessage(ExtractAction.class, "none");
     private static final String TEXT_NOBODY = NbBundle.getMessage(ExtractAction.class, "nobody");
     private static final DateFormat DFN = Constants.DATE_FORMAT_FIXED;
     private static final DateFormat DFT = Constants.DATE_TIME_FORMAT_FIXED;
@@ -212,18 +211,17 @@ public class ExtractActions {
         }
         out.write("<descr>" + escape(action.getDescription()) + "</descr>\r\n");
         out.write("<success>" + escape(action.getSuccess()) + "</success>\r\n");
-        out.write("<topic>" + escape(action.getTopic().getName()) + "</topic>\r\n");
-                
-        String contextName = action.getContext().getName().trim();
+        out.write("<topic>" + escape(ExtractUtils.getTopicName(action.getTopic())) + "</topic>\r\n");
+
+        String contextName = ExtractUtils.getContextName(action.getContext());
         if (!contextName.startsWith("@")) {
-            contextName = "@" + contextName;
-        }        
+            contextName = contextName.isEmpty() ? "" : "@" + contextName;
+        }
         out.write("<context>" + escape(contextName) + "</context>\r\n");
 
         Value time = action.getTime();
         if (time == null) {
-//          out.write("<time>None</time>\r\n");
-            out.write("<time>" + TEXT_NONE + "</time>\r\n");            
+            out.write("<time></time>\r\n");
             out.write("<time-idx>" + Integer.MAX_VALUE + "</time-idx>\r\n");
         } else {
             out.write("<time>" + escape(time.getName()) + "</time>\r\n");
@@ -231,8 +229,7 @@ public class ExtractActions {
         }
         Value energy = action.getEnergy();
         if (energy == null) {
-//          out.write("<energy>None</energy>\r\n");
-            out.write("<energy>" + TEXT_NONE + "</energy>\r\n");
+            out.write("<energy></energy>\r\n");
             out.write("<energy-idx>" + Integer.MAX_VALUE + "</energy-idx>\r\n");
         } else {
             out.write("<energy>" + escape(energy.getName()) + "</energy>\r\n");
@@ -240,8 +237,7 @@ public class ExtractActions {
         }
         Value priority = action.getPriority();
         if (priority == null) {
-//          out.write("<priority>None</priority>\r\n");
-            out.write("<priority>" + TEXT_NONE + "</priority>\r\n");
+            out.write("<priority></priority>\r\n");
             out.write("<priority-idx>" + Integer.MAX_VALUE + "</priority-idx>\r\n");
         } else {
             out.write("<priority>" + escape(priority.getName()) + "</priority>\r\n");

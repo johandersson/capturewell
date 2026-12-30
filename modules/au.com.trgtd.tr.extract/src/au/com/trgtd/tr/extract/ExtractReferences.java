@@ -97,7 +97,7 @@ public class ExtractReferences {
             out.write("<reference>\r\n");
             out.write("<created>" + df.format(reference.getCreated()) + "</created>\r\n");
             out.write("<descr>" + escape(reference.getDescription()) + "</descr>\r\n");
-            out.write("<topic>" + escape(reference.getTopic().getName()) + "</topic>\r\n");
+            out.write("<topic>" + escape(ExtractUtils.getTopicName(reference.getTopic())) + "</topic>\r\n");
             out.write("<notes>" + escape(reference.getNotes().trim()) + "</notes>\r\n");
             out.write("</reference>\r\n");
         }

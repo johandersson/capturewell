@@ -49,7 +49,6 @@ public class ExtractProjectDetail {
     private static final Logger LOG = Logger.getLogger("tr.extract");
     private static final DateFormat DFN = Constants.DATE_FORMAT_FIXED;
     private static final DateFormat DFT = Constants.DATE_TIME_FORMAT_FIXED;
-    private static final String TEXT_NONE = NbBundle.getMessage(ExtractAction.class, "none");
     private static int index;
     private static boolean doneAll;
     private static boolean doneValue;
@@ -142,7 +141,7 @@ public class ExtractProjectDetail {
 //        out.write("<notes>" + escape(ExtractUtils.indent(project.getNotes(), level * 2)) + "</notes>\r\n");
         out.write("<done>" + project.isDone() + "</done>\r\n");
         out.write("<done-date>" + (project.getDoneDate() == null ? "" : DFN.format(project.getDoneDate())) + "</done-date>\r\n");
-        out.write("<topic>" + project.getTopic().getName() + "</topic>\r\n");
+        out.write("<topic>" + escape(ExtractUtils.getTopicName(project.getTopic())) + "</topic>\r\n");
         out.write("<created>" + DFN.format(project.getCreated()) + "</created>\r\n");
         out.write("<purpose>" + escape(project.getPurpose()) + "</purpose>\r\n");
         out.write("<success>" + escape(project.getVision()) + "</success>\r\n");
@@ -186,27 +185,27 @@ public class ExtractProjectDetail {
         out.write("<created>" + DFN.format(action.getCreated()) + "</created>\r\n");
         out.write("<thought>" + (thought == null ? "" : escape(action.getThought().getDescription())) + "</thought>\r\n");
         out.write("<success>" + escape(action.getSuccess()) + "</success>\r\n");
-        out.write("<topic>" + escape(action.getTopic().getName()) + "</topic>\r\n");
-        String contextName = action.getContext().getName().trim();
+        out.write("<topic>" + escape(ExtractUtils.getTopicName(action.getTopic())) + "</topic>\r\n");
+        String contextName = ExtractUtils.getContextName(action.getContext());
         if (!contextName.startsWith("@")) {
-            contextName = "@" + contextName;
+            contextName = contextName.isEmpty() ? "" : "@" + contextName;
         }
         out.write("<context>" + escape(contextName) + "</context>\r\n");
         Value time = action.getTime();
         if (time == null) {
-            out.write("<time>" + TEXT_NONE + "</time>\r\n");
+            out.write("<time></time>\r\n");
         } else {
             out.write("<time>" + escape(time.getName()) + "</time>\r\n");
         }
         Value energy = action.getEnergy();
         if (energy == null) {
-            out.write("<energy>" + TEXT_NONE + "</energy>\r\n");
+            out.write("<energy></energy>\r\n");
         } else {
             out.write("<energy>" + escape(energy.getName()) + "</energy>\r\n");
         }
         Value priority = action.getPriority();
         if (priority == null) {
-            out.write("<priority>" + TEXT_NONE + "</priority>\r\n");
+            out.write("<priority></priority>\r\n");
         } else {
             out.write("<priority>" + escape(priority.getName()) + "</priority>\r\n");
         }

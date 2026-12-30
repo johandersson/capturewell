@@ -74,8 +74,8 @@
 $F{check} + " " + $F{descr} +
 ($F{start-date} == null ? "" : $F{start-date}) +
 ($F{due-date} == null ? "" : $F{due-date}) +
-($F{priority} == null ? "" : $F{priority}) +
-($F{indent} != null ? "" : " \u2302" + $F{topic})]]></expression>
+($F{priority} == null || $F{priority}.isBlank() ? "" : $F{priority}) +
+($F{indent} != null ? "" : ($F{topic} == null || $F{topic}.isBlank() ? "" : " \u2302" + $F{topic}))]]></expression>
                 <printWhenExpression><![CDATA[Boolean.valueOf($F{type}.equals("P"))]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="532" x="2" y="1">

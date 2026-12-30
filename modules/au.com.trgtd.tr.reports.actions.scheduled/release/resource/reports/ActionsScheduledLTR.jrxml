@@ -125,7 +125,7 @@
                 <printWhenExpression><![CDATA[$P{paramSuccess}]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="529" x="23" y="15">
-                <expression class="java.lang.String"><![CDATA[$F{context} + " \u2302" + $F{topic} + " " + ($F{time} == null ? "" : "\u25F7 " + $F{time} + " ") + ($F{energy} == null ? "" : "\u26A1 " + $F{energy} + " ") + ($F{priority} == null ? "" : "\u2690 " + $F{priority})]]></expression>
+                <expression class="java.lang.String"><![CDATA[$F{context} + ($F{topic} == null || $F{topic}.isBlank() ? "" : " \u2302" + $F{topic}) + " " + ($F{time} == null || $F{time}.isBlank() ? "" : "\u25F7 " + $F{time} + " ") + ($F{energy} == null || $F{energy}.isBlank() ? "" : "\u26A1 " + $F{energy} + " ") + ($F{priority} == null || $F{priority}.isBlank() ? "" : "\u2690 " + $F{priority})]]></expression>
                 <printWhenExpression><![CDATA[$P{paramCriteria}]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" textAdjust="StretchHeight" width="529" x="23" y="28">

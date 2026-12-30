@@ -49,7 +49,7 @@
                 <pen lineColor="#CCCCCC" lineStyle="Solid" lineWidth="1.0"/>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" key="textField" markup="styled" pattern="" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" rotation="None" style="TR Style" textAdjust="StretchHeight" width="552" x="0" y="5">
-                <expression class="java.lang.String"><![CDATA[$F{descr} + " \u2302" + $F{topic}]]></expression>
+                <expression class="java.lang.String"><![CDATA[$F{descr} + ($F{topic} == null || $F{topic}.isBlank() ? "" : " \u2302" + $F{topic})]]></expression>
             </element>
             <element kind="textField" blankWhenNull="true" bold="false" fontName="DejaVu Sans" fontSize="9.0" height="12" key="textField" markup="styled" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" style="TR Style" textAdjust="StretchHeight" width="552" x="0" y="18">
                 <expression class="java.lang.String"><![CDATA[$F{notes}]]></expression>

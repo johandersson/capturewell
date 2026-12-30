@@ -164,7 +164,7 @@
                 <expression class="java.lang.String"><![CDATA["true".equals($F{done}) ? "\u2611" : "\u2610"]]></expression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="508" x="23" y="15">
-                <expression class="java.lang.String"><![CDATA[$F{context} + " \u2302" + $F{topic} + ($P{paramCriteria}.booleanValue() && $F{criteria-display} != null ? " " + $F{criteria-display} : "")]]></expression>
+                <expression class="java.lang.String"><![CDATA[$F{context} + ($F{topic} == null || $F{topic}.isBlank() ? "" : " \u2302" + $F{topic}) + ($P{paramCriteria}.booleanValue() && $F{criteria-display} != null ? " " + $F{criteria-display} : "")]]></expression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" textAdjust="StretchHeight" width="508" x="23" y="28">
                 <expression class="java.lang.String"><![CDATA[($F{project-path} == null ? "{" + $F{thought} + "}" : "[" + $F{project-path} + "]" )]]></expression>

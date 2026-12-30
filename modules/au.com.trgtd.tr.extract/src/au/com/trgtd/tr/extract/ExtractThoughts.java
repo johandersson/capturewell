@@ -100,7 +100,7 @@ public class ExtractThoughts {
                 out.write("<thought>\r\n");
                 out.write("<created>" + df.format(thought.getCreated()) + "</created>\r\n");
                 out.write("<descr>" + escape(thought.getDescription()) + "</descr>\r\n");
-                out.write("<topic>" + escape(thought.getTopic().getName()) + "</topic>\r\n");
+                out.write("<topic>" + escape(ExtractUtils.getTopicName(thought.getTopic())) + "</topic>\r\n");
                 out.write("<notes>" + escape(thought.getNotes().trim()) + "</notes>\r\n");
                 out.write("</thought>\r\n");                
             }

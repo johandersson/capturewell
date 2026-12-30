@@ -33,7 +33,7 @@
         <groupHeader>
             <band height="15" splitType="Stretch">
                 <element kind="textField" blankWhenNull="false" bold="false" fontName="DejaVu Sans" fontSize="9.0" height="12" italic="false" key="textField" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansBoldOblique.ttf" underline="false" width="552" x="0" y="0">
-                    <expression class="java.lang.String"><![CDATA["\u2302" + $F{topic}]]></expression>
+                    <expression class="java.lang.String"><![CDATA[($F{topic} == null || $F{topic}.isBlank() ? "" : "\u2302" + $F{topic})]]></expression>
                 </element>
             </band>
         </groupHeader>

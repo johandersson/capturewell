@@ -15,6 +15,8 @@ ThinkingRock. See [LICENSE](LICENSE).
 - Renamed this ThinkingRock fork from Mind Like Water to Capturewell and
   refreshed its artwork.
 - Removed the old Australian website address from report footers.
+- Reports omit unset Areas of Focus and other unset action criteria instead of
+  displaying them as "None".
 - Inbox item dialogs and Inbox processing start notes in edit mode; other notes
   editors still start in preview mode.
 - Notes edit mode displays bold, italic, and underline formatting directly

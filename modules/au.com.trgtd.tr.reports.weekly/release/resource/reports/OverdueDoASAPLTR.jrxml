@@ -148,7 +148,7 @@
                 <expression class="java.lang.String"><![CDATA[$F{descr}]]></expression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="532" x="20" y="27">
-                <expression class="java.lang.String"><![CDATA[$F{context} + " \u2302" + $F{topic} + ($P{paramCriteria}.booleanValue() && $F{criteria-display} != null ? " " + $F{criteria-display} : "")]]></expression>
+                <expression class="java.lang.String"><![CDATA[$F{context} + ($F{topic} == null || $F{topic}.isBlank() ? "" : " \u2302" + $F{topic}) + ($P{paramCriteria}.booleanValue() && $F{criteria-display} != null ? " " + $F{criteria-display} : "")]]></expression>
                 <printWhenExpression><![CDATA[$P{paramCriteria}]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" textAdjust="StretchHeight" width="532" x="20" y="40">

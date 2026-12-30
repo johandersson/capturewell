@@ -150,14 +150,14 @@
                 <expression class="java.lang.String"><![CDATA["true".equals($F{done}) ? "\u2611" : "\u2610"]]></expression>
             </element>
             <element kind="textField" fontName="DejaVu Sans" fontSize="9.0" height="12" key="descrTextField" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" width="512" x="23" y="2">
-                <expression class="java.lang.String"><![CDATA[$F{descr} + ($F{due-date} == null ? "" : " Due: " + $F{due-date}) + " \u2302" + $F{topic}]]></expression>
+                <expression class="java.lang.String"><![CDATA[$F{descr} + ($F{due-date} == null ? "" : " Due: " + $F{due-date}) + ($F{topic} == null || $F{topic}.isBlank() ? "" : " \u2302" + $F{topic})]]></expression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="24" italic="true" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSansOblique.ttf" removeLineWhenBlank="true" width="512" x="23" y="41">
                 <expression class="java.lang.String"><![CDATA[$F{success}]]></expression>
                 <printWhenExpression><![CDATA[$P{paramSuccess}]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" width="512" x="23" y="15">
-                <expression class="java.lang.String"><![CDATA[($F{time} == null ? "" : "\u25F7 " + $F{time} + " ") + ($F{priority} == null ? "" : "\u2690 " + $F{priority})]]></expression>
+                <expression class="java.lang.String"><![CDATA[($F{time} == null || $F{time}.isBlank() ? "" : "\u25F7 " + $F{time} + " ") + ($F{priority} == null || $F{priority}.isBlank() ? "" : "\u2690 " + $F{priority})]]></expression>
                 <printWhenExpression><![CDATA[$P{paramCriteria}]]></printWhenExpression>
             </element>
             <element kind="textField" blankWhenNull="true" fontName="DejaVu Sans" fontSize="9.0" height="12" markup="styled" pdfEmbedded="true" pdfEncoding="Identity-H" pdfFontName="DejaVuSans.ttf" removeLineWhenBlank="true" textAdjust="StretchHeight" width="512" x="23" y="28">
