@@ -21,8 +21,10 @@ import au.com.trgtd.tr.runtime.Open;
 import au.com.trgtd.tr.view.notes.spi.NotesLinker;
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Graphics;
 import java.awt.KeyboardFocusManager;
 import java.awt.Point;
+import java.awt.Shape;
 import java.awt.event.*;
 import java.net.URL;
 import java.util.ArrayList;
@@ -42,11 +44,14 @@ import javax.swing.text.AttributeSet;
 import javax.swing.text.DocumentFilter;
 import javax.swing.text.DefaultEditorKit;
 import javax.swing.text.Element;
+import javax.swing.text.LabelView;
 import javax.swing.text.Position;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 import javax.swing.text.StyledEditorKit;
+import javax.swing.text.View;
+import javax.swing.text.ViewFactory;
 import javax.swing.undo.AbstractUndoableEdit;
 import javax.swing.undo.UndoManager;
 
@@ -56,6 +61,7 @@ final class NotesEditorField extends JScrollPane {
     private static final String BULLET = "\u2022 ";
     private static final String UNCHECKED = "\u2610 ";
     private static final String CHECKED = "\u2611 ";
+    private static final Object HIDDEN_FORMATTING_MARKER = new Object();
     
     public NotesEditorField() {
         super();
@@ -66,17 +72,20 @@ final class NotesEditorField extends JScrollPane {
             @Override
             public void insertUpdate(DocumentEvent event) {
                 scheduleChecklistRefresh();
+                scheduleFormattingRefresh();
             }
 
             @Override
             public void removeUpdate(DocumentEvent event) {
                 scheduleChecklistRefresh();
+                scheduleFormattingRefresh();
             }
 
             @Override
             public void changedUpdate(DocumentEvent event) {
-                if (!stylingChecklists) {
+                if (!stylingChecklists && !stylingFormatting) {
                     scheduleChecklistRefresh();
+                    scheduleFormattingRefresh();
                 }
             }
         });
@@ -117,7 +126,7 @@ final class NotesEditorField extends JScrollPane {
         htmlField.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (htmlField.isEnabled() && e.getClickCount() == 2) {
+                if (htmlField.isEnabled() && textField.isEditable() && e.getClickCount() == 2) {
                     e.consume();
                     setTextMode();
                     textField.requestFocusInWindow();
@@ -125,6 +134,58 @@ final class NotesEditorField extends JScrollPane {
             }
         });
         setHTMLMode();
+    }
+
+    private final class NotesEditorKit extends StyledEditorKit {
+        private final ViewFactory factory = new ViewFactory() {
+            private final ViewFactory delegate = new StyledEditorKit().getViewFactory();
+
+            @Override
+            public View create(Element element) {
+                if (AbstractDocument.ContentElementName.equals(element.getName())) {
+                    return new FormattingLabelView(element);
+                }
+                return delegate.create(element);
+            }
+        };
+
+        @Override
+        public ViewFactory getViewFactory() {
+            return factory;
+        }
+    }
+
+    private static final class FormattingLabelView extends LabelView {
+        FormattingLabelView(Element element) {
+            super(element);
+        }
+
+        private boolean isHidden() {
+            return Boolean.TRUE.equals(getElement().getAttributes()
+                    .getAttribute(HIDDEN_FORMATTING_MARKER));
+        }
+
+        @Override
+        public float getPreferredSpan(int axis) {
+            return isHidden() && axis == View.X_AXIS ? 0 : super.getPreferredSpan(axis);
+        }
+
+        @Override
+        public float getMinimumSpan(int axis) {
+            return isHidden() && axis == View.X_AXIS ? 0 : super.getMinimumSpan(axis);
+        }
+
+        @Override
+        public float getMaximumSpan(int axis) {
+            return isHidden() && axis == View.X_AXIS ? 0 : super.getMaximumSpan(axis);
+        }
+
+        @Override
+        public void paint(Graphics graphics, Shape allocation) {
+            if (!isHidden()) {
+                super.paint(graphics, allocation);
+            }
+        }
     }
 
     // Swing document edits cannot safely undo across later component-attribute changes.
@@ -340,6 +401,7 @@ final class NotesEditorField extends JScrollPane {
         loading = true;
         try {
             textField.setText(text);
+            refreshFormatting();
             refreshChecklists();
         } finally {
             loading = false;
@@ -367,6 +429,124 @@ final class NotesEditorField extends JScrollPane {
         textField.replaceSelection(prefix + content + "[/" + tag + "]");
         if (!limitRejected) {
             textField.select(start + prefix.length(), start + prefix.length() + content.length());
+            refreshFormatting();
+        }
+    }
+
+    private void scheduleFormattingRefresh() {
+        if (!formattingRefreshPending) {
+            formattingRefreshPending = true;
+            SwingUtilities.invokeLater(() -> {
+                formattingRefreshPending = false;
+                refreshFormatting();
+            });
+        }
+    }
+
+    private void refreshFormatting() {
+        StyledDocument document = (StyledDocument) textField.getDocument();
+        try {
+            int[] styles = formattingStyles(document.getText(0, document.getLength()));
+            stylingFormatting = true;
+            try {
+                for (int start = 0; start < styles.length;) {
+                    int end = start + 1;
+                    while (end < styles.length && styles[end] == styles[start]) {
+                        end++;
+                    }
+                    SimpleAttributeSet attributes = new SimpleAttributeSet();
+                    StyleConstants.setBold(attributes, (styles[start] & 1) != 0);
+                    StyleConstants.setItalic(attributes, (styles[start] & 2) != 0);
+                    StyleConstants.setUnderline(attributes, (styles[start] & 4) != 0);
+                    attributes.addAttribute(HIDDEN_FORMATTING_MARKER, (styles[start] & 8) != 0);
+                    document.setCharacterAttributes(start, end - start, attributes, false);
+                    start = end;
+                }
+            } finally {
+                stylingFormatting = false;
+            }
+        } catch (BadLocationException ex) {
+            LOG.log(Level.WARNING, "Could not style notes formatting", ex);
+        }
+    }
+
+    private static int[] formattingStyles(String text) {
+        List<FormattingToken> tokens = new ArrayList<>();
+        List<FormattingToken> stack = new ArrayList<>();
+        for (int offset = 0; offset < text.length();) {
+            int length = NotesUtils.formattingMarkerLength(text, offset);
+            if (length == 0) {
+                offset++;
+                continue;
+            }
+            boolean closing = text.charAt(offset + 1) == '/';
+            char tag = text.charAt(offset + (closing ? 2 : 1));
+            FormattingToken token = new FormattingToken(offset, length, tag, closing);
+            tokens.add(token);
+            if (!closing) {
+                stack.add(token);
+            } else if (!stack.isEmpty() && stack.get(stack.size() - 1).tag == tag) {
+                FormattingToken opening = stack.remove(stack.size() - 1);
+                opening.matched = true;
+                token.matched = true;
+            }
+            offset += length;
+        }
+
+        int[] styles = new int[text.length()];
+        int[] active = new int[3];
+        int offset = 0;
+        for (FormattingToken token : tokens) {
+            while (offset < token.offset) {
+                styles[offset++] = activeMask(active);
+            }
+            if (token.matched && token.closing) {
+                active[tagIndex(token.tag)]--;
+            }
+            int style = activeMask(active);
+            int markerStyle = token.matched ? style | 8 : style;
+            while (offset < token.offset + token.length) {
+                styles[offset++] = markerStyle;
+            }
+            if (token.matched && !token.closing) {
+                active[tagIndex(token.tag)]++;
+            }
+        }
+        while (offset < styles.length) {
+            styles[offset++] = activeMask(active);
+        }
+        return styles;
+    }
+
+    private static int tagIndex(char tag) {
+        return switch (tag) {
+            case 'b' -> 0;
+            case 'i' -> 1;
+            case 'u' -> 2;
+            default -> throw new IllegalArgumentException("Unsupported formatting tag: " + tag);
+        };
+    }
+
+    private static int activeMask(int[] active) {
+        return (active[0] > 0 ? 1 : 0) | (active[1] > 0 ? 2 : 0) | (active[2] > 0 ? 4 : 0);
+    }
+
+    static boolean isHiddenFormattingMarker(AttributeSet attributes) {
+        return Boolean.TRUE.equals(attributes.getAttribute(HIDDEN_FORMATTING_MARKER));
+    }
+
+    private static final class FormattingToken {
+        final int offset;
+        final int length;
+        final char tag;
+        final boolean closing;
+        boolean matched;
+
+        FormattingToken(int offset, int length, char tag, boolean closing) {
+            this.offset = offset;
+            this.length = length;
+            this.tag = tag;
+            this.closing = closing;
         }
     }
 
@@ -601,7 +781,7 @@ final class NotesEditorField extends JScrollPane {
             super.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
             super.putClientProperty(JEditorPane.HONOR_DISPLAY_PROPERTIES, Boolean.TRUE);
             super.setFont(new JTextField().getFont());
-            super.setEditorKit(new StyledEditorKit());
+            super.setEditorKit(new NotesEditorKit());
             super.setEditable(true);
             super.setBackground(TEXT_BG);
             super.setForeground(TEXT_FG);
@@ -736,5 +916,7 @@ final class NotesEditorField extends JScrollPane {
     private boolean limitRejected;
     private boolean stylingChecklists;
     private boolean checklistRefreshPending;
+    private boolean stylingFormatting;
+    private boolean formattingRefreshPending;
 
 }

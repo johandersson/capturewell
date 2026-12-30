@@ -609,11 +609,21 @@ public class NotesEditorPanelTest {
             panel.setText("Hello world");
             panel.setTextMode();
             JEditorPane input = find(panel, JEditorPane.class);
+            StyledDocument document = (StyledDocument) input.getDocument();
             input.select(0, 5);
             button(panel, "b").doClick(0);
             assertEquals("[b]Hello[/b] world", panel.getText());
+            assertTrue(NotesEditorField.isHiddenFormattingMarker(
+                    document.getCharacterElement(0).getAttributes()));
+            assertTrue(StyleConstants.isBold(document.getCharacterElement(3).getAttributes()));
+            assertTrue(NotesEditorField.isHiddenFormattingMarker(
+                    document.getCharacterElement(8).getAttributes()));
+            input.setSize(400, 100);
+            assertEquals(modelX(input, 0), modelX(input, 3), 0.01);
             button(panel, "i").doClick(0);
             assertEquals("[b][i]Hello[/i][/b] world", panel.getText());
+            assertTrue(StyleConstants.isBold(document.getCharacterElement(6).getAttributes()));
+            assertTrue(StyleConstants.isItalic(document.getCharacterElement(6).getAttributes()));
             assertCounter(panel, panel.getText().length());
             panel.setHTMLMode();
             assertFalse(button(panel, "b").isEnabled());
@@ -625,6 +635,14 @@ public class NotesEditorPanelTest {
             assertTrue(panel.getText().startsWith("[u]"));
             assertTrue(panel.getText().endsWith("[/u]"));
         });
+    }
+
+    private static double modelX(JEditorPane editor, int offset) {
+        try {
+            return editor.modelToView2D(offset).getX();
+        } catch (javax.swing.text.BadLocationException ex) {
+            throw new AssertionError(ex);
+        }
     }
 
     @Test

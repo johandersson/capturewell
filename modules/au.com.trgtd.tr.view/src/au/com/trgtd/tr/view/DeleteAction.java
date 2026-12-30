@@ -27,6 +27,7 @@ import org.openide.util.HelpCtx;
 import org.openide.util.NbBundle;
 import org.openide.util.actions.CookieAction;
 import org.openide.windows.WindowManager;
+import tr.model.Item.Item;
 import tr.model.action.Action;
 import tr.model.project.Project;
 
@@ -92,13 +93,13 @@ public class DeleteAction extends CookieAction {
         performAction(nodes, ActionDeleteConfirmation::confirm);
     }
 
-    void performAction(Node[] nodes, Predicate<List<Action>> confirmation) {
+    void performAction(Node[] nodes, Predicate<List<Item>> confirmation) {
         if (nodes == null || nodes.length == 0) {
             return;
         }
-        List<Action> actions = ActionDeleteConfirmation.actions(nodes);
-        if (!actions.isEmpty()) {
-            if (!confirmation.test(actions)) {
+        List<Item> items = ActionDeleteConfirmation.items(nodes);
+        if (!items.isEmpty()) {
+            if (!confirmation.test(items)) {
                 return;
             }
         } else {

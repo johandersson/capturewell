@@ -17,11 +17,17 @@ ThinkingRock. See [LICENSE](LICENSE).
 - Removed the old Australian website address from report footers.
 - Inbox item dialogs and Inbox processing start notes in edit mode; other notes
   editors still start in preview mode.
+- Notes edit mode displays bold, italic, and underline formatting directly
+  without exposing the underlying formatting markers.
 - Upgraded JasperReports to 7.1.1 and migrated all report templates, retaining
   preview, PDF and spreadsheet export with GPL-compatible dependencies.
 
 ### New features
 
+- Delete confirmations for actions and projects show read-only previews of
+  their notes when present.
+- Weekly Review lists each recurring action series only once in the actions
+  step while retaining all of its calendar occurrences.
 - Report headings have clearer accents, with overdue weekly items highlighted
   separately for easier scanning.
 - **Google Calendar import.** Connect an account and manually import upcoming

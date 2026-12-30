@@ -15,6 +15,7 @@ import static org.junit.Assert.*;
 import tr.model.Data;
 import tr.model.DataLookup;
 import tr.model.action.Action;
+import tr.model.action.Recurrence;
 import tr.model.action.ActionStateInactive;
 import tr.model.action.ActionStateScheduled;
 import tr.model.action.ImportedCalendarOccurrences.Occurrence;
@@ -83,6 +84,7 @@ public class WeeklyReviewTest {
         for (Action action : List.of(before, first, thisWeek, last, after, series)) {
             data.getRootActions().add(action);
         }
+
         try {
             Date start = date(monday.plusWeeks(1));
             TestOccurrencesProvider.SERIES.put(series,
@@ -96,6 +98,25 @@ public class WeeklyReviewTest {
         } finally {
             TestOccurrencesProvider.SERIES.clear();
         }
+    }
+
+    @Test
+    public void actionsListShowsEachRecurrenceOnlyOnce() {
+        Data data = new Data();
+        Recurrence recurrence = new Recurrence(data.getNextID());
+        Action first = recurring(data, TODAY, "Repeated", recurrence);
+        Action second = recurring(data, TODAY.plusDays(1), "Repeated", recurrence);
+        Action third = recurring(data, TODAY.plusDays(2), "Repeated", recurrence);
+        Action ordinary = scheduled(data, TODAY.plusDays(3), "Repeated");
+        data.getRootActions().add(first);
+        data.getRootActions().add(second);
+        data.getRootActions().add(third);
+        data.getRootActions().add(ordinary);
+
+        WeeklyReviewModel model = build(data);
+
+        assertEquals(List.of(first, ordinary), model.actions);
+        assertEquals(4, model.calendar.size());
     }
 
     @Test
@@ -551,6 +572,12 @@ public class WeeklyReviewTest {
         ActionStateScheduled scheduled = new ActionStateScheduled();
         scheduled.setDate(date(when));
         action.setState(scheduled);
+        return action;
+    }
+
+    private static Action recurring(Data data, LocalDate when, String name, Recurrence recurrence) {
+        Action action = scheduled(data, when, name);
+        action.setRecurrence(recurrence);
         return action;
     }
 

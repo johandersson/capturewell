@@ -13,7 +13,9 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import tr.model.Data;
 import tr.model.Item.Item;
 import tr.model.action.Action;
@@ -49,6 +51,7 @@ final class WeeklyReviewModel {
     private final Date to;
     private final boolean includeCalendar;
     private final boolean includeChecklists;
+    private final Set<Integer> reviewedRecurrences = new HashSet<>();
 
     private WeeklyReviewModel(LocalDate today, ZoneId zone, boolean includeCalendar, boolean includeChecklists) {
         LocalDate week = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -124,7 +127,7 @@ final class WeeklyReviewModel {
             } else if (item instanceof Action action) {
                 check(action, "action", action.getDescription(), action.getNotes());
                 if (reviewTree) {
-                    if (!action.isDone()) {
+                    if (!action.isDone() && firstReviewOccurrence(action)) {
                         actions.add(action);
                         if (action.getState() instanceof ActionStateDelegated
                                 || action.getContext().hasName("Waiting For")) {
@@ -144,6 +147,10 @@ final class WeeklyReviewModel {
             missingActions.add(project);
         }
         return hasCurrentAction;
+    }
+
+    private boolean firstReviewOccurrence(Action action) {
+        return action.getRecurrence() == null || reviewedRecurrences.add(action.getRecurrence().getID());
     }
 
     private void addCalendar(Action action) {

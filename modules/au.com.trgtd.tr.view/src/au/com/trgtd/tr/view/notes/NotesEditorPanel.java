@@ -112,6 +112,16 @@ public final class NotesEditorPanel extends JPanel {
         updateFormattingActions();
     }
 
+    /** Creates a read-only preview using the same note renderer as the editor. */
+    public static JComponent createPreview(String notes) {
+        NotesEditorField preview = new NotesEditorField();
+        preview.setEditable(false);
+        preview.setText(notes);
+        preview.setHTMLMode();
+        preview.scrollToTop();
+        return preview;
+    }
+
     @Override
     public synchronized void addFocusListener(FocusListener l) {
         notesField.addFocusListener(l);
