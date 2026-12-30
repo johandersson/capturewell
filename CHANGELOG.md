@@ -30,6 +30,8 @@ ThinkingRock. See [LICENSE](LICENSE).
   their notes when present.
 - Weekly Review lists each recurring action series only once in the actions
   step while retaining all of its calendar occurrences.
+- Weekly Review uses native action tables, project trees, and item lists instead
+  of link-style rows, and can process remaining Inbox items on its final step.
 - Report headings have clearer accents, with overdue weekly items highlighted
   separately for easier scanning.
 - **Google Calendar import.** Connect an account and manually import upcoming

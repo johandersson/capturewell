@@ -12,6 +12,8 @@ import au.com.trgtd.tr.view.project.ProjectPanel;
 import au.com.trgtd.tr.view.reference.ReferenceAddAction;
 import au.com.trgtd.tr.view.someday.screen.SomedayNode;
 import au.com.trgtd.tr.view.someday.screen.SomedayPanel;
+import au.com.trgtd.tr.swing.StyledString;
+import au.com.trgtd.tr.swing.StyledStringRenderer;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -19,32 +21,53 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.DefaultListModel;
 import javax.swing.DefaultComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JList;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.JTree;
+import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.UIManager;
+import javax.swing.table.AbstractTableModel;
+import javax.swing.table.TableColumn;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeModel;
+import javax.swing.tree.TreePath;
 import org.openide.util.NbBundle;
 import org.openide.util.actions.SystemAction;
 import tr.model.Data;
 import tr.model.DataLookup;
 import tr.model.Item.Notable;
 import tr.model.action.Action;
+import tr.model.action.ActionStateDelegated;
 import tr.model.future.Future;
 import tr.model.goals.ctrl.GoalCtrl;
 import tr.model.goals.ctrl.GoalsCtrlLookup;
@@ -171,7 +194,7 @@ final class WeeklyReviewPanel extends JPanel {
         snapshot = WeeklyReviewModel.build(data, LocalDate.now(), ZoneId.systemDefault(),
                 current == Step.PAST || current == Step.UPCOMING, current == Step.CHECKLISTS);
         status.setText(blockingMessage(current, snapshot));
-        if (current != Step.INBOX) {
+        if (current != Step.INBOX && current != Step.IDEAS) {
             processPanel = null;
         }
         switch (current) {
@@ -179,40 +202,43 @@ final class WeeklyReviewPanel extends JPanel {
             case CAPTURE -> capture();
             case ACTIONS -> {
                 JPanel card = section(msg("weekly.actions"));
-                snapshot.actions.forEach(action -> actionRow(card, action));
                 if (snapshot.actions.isEmpty()) {
                     empty(card, msg("weekly.actions.empty"));
+                } else {
+                    actionTable(card, snapshot.actions, "weekly.actions.table");
                 }
             }
             case PAST -> calendar(snapshot.firstDay, snapshot.nextWeek);
             case UPCOMING -> calendar(snapshot.nextWeek, snapshot.endExclusive);
             case WAITING -> {
                 JPanel card = section(msg("weekly.waiting"));
-                snapshot.waiting.forEach(action -> actionRow(card, action));
                 if (snapshot.waiting.isEmpty()) {
                     empty(card, msg("weekly.waiting.empty"));
+                } else {
+                    actionTable(card, snapshot.waiting, "weekly.waiting.table");
                 }
             }
             case PROJECTS -> projects();
             case CHECKLISTS -> {
                 JPanel card = section(msg("weekly.checklists"));
-                snapshot.checklists.forEach(item -> itemRow(card,
-                        msg("weekly.checklist.row", msg("weekly.type." + item.type()), item.description()),
-                        msg("weekly.edit.notes"), () -> openNotes(item)));
                 if (snapshot.checklists.isEmpty()) {
                     empty(card, msg("weekly.checklists.empty"));
+                } else {
+                    itemList(card, snapshot.checklists,
+                            item -> msg("weekly.checklist.row",
+                                    msg("weekly.type." + item.type()), item.description()),
+                            msg("weekly.edit.notes"), this::openNotes, "weekly.checklists.list");
                 }
             }
             case SOMEDAY -> {
                 JPanel card = section(msg("weekly.someday"));
-                snapshot.someday.forEach(item -> {
-                    JPanel buttons = itemRow(card, item.getDescription(), msg("weekly.edit"),
-                            () -> editFuture(item));
-                    rowButton(buttons, msg("weekly.someday.activate"), () -> reprocessFuture(item));
-                    rowButton(buttons, msg("weekly.delete"), () -> deleteFuture(item));
-                });
                 if (snapshot.someday.isEmpty()) {
                     empty(card, msg("weekly.someday.empty"));
+                } else {
+                    itemList(card, snapshot.someday, Future::getDescription, msg("weekly.edit"),
+                            this::editFuture, "weekly.someday.list",
+                            new ListAction<>(msg("weekly.someday.activate"), this::reprocessFuture),
+                            new ListAction<>(msg("weekly.delete"), this::deleteFuture));
                 }
             }
             case IDEAS -> finishReview();
@@ -234,6 +260,10 @@ final class WeeklyReviewPanel extends JPanel {
             return;
         }
         JPanel card = section(msg("weekly.inbox.count", snapshot.inbox.size()));
+        addInboxProcessor(card);
+    }
+
+    private void addInboxProcessor(JPanel card) {
         if (processPanel == null) {
             processPanel = new ProcessPanel(node -> { });
         } else {
@@ -293,44 +323,33 @@ final class WeeklyReviewPanel extends JPanel {
 
     private void projects() {
         JPanel projects = section(msg("weekly.projects.heading"));
-        for (Project project : snapshot.missingActions) {
-            projectRow(projects, project, true);
-        }
-        snapshot.projects.stream().filter(project -> !snapshot.missingActions.contains(project))
-                .forEach(project -> projectRow(projects, project, false));
         if (snapshot.projects.isEmpty()) {
             empty(projects, msg("weekly.projects.empty"));
+        } else {
+            projectTree(projects, snapshot.projects);
         }
         JPanel goals = section(msg("weekly.goals.heading"));
-        snapshot.goals.forEach(goal -> itemRow(goals, goal.getDescr(), msg("weekly.edit"),
-                () -> editGoal(goal)));
         if (snapshot.goals.isEmpty()) {
             empty(goals, msg("weekly.goals.empty"));
+        } else {
+            itemList(goals, snapshot.goals, Goal::getDescr, msg("weekly.edit"),
+                    this::editGoal, "weekly.goals.list");
         }
     }
 
     private void finishReview() {
         if (!snapshot.inbox.isEmpty()) {
-            JPanel card = section(msg("weekly.inbox"));
+            JPanel card = section(msg("weekly.inbox.count", snapshot.inbox.size()));
             empty(card, msg("weekly.return.inbox"));
+            addInboxProcessor(card);
         }
         if (!snapshot.missingActions.isEmpty()) {
             JPanel card = section(msg("weekly.projects.heading"));
-            snapshot.missingActions.forEach(project -> projectRow(card, project, true));
+            projectTree(card, snapshot.missingActions);
         }
         if (snapshot.inbox.isEmpty() && snapshot.missingActions.isEmpty()) {
             empty(msg("weekly.ready"));
         }
-    }
-
-    private void actionRow(JPanel card, Action action) {
-        itemRow(card, action.getDescription(), msg("weekly.edit"), () -> editAction(action));
-    }
-
-    private void projectRow(JPanel card, Project project, boolean missing) {
-        String label = missing ? msg("weekly.missing.row", project.getDescription()) : project.getDescription();
-        JPanel buttons = itemRow(card, label, msg("weekly.edit"), () -> editProject(project));
-        rowButton(buttons, msg("weekly.add.action"), () -> addAction(project));
     }
 
     private void calendar(LocalDate start, LocalDate end) {
@@ -363,7 +382,7 @@ final class WeeklyReviewPanel extends JPanel {
                                 : event.start().toInstant().atZone(zone).toLocalDate().equals(day)
                                 ? timeFormat.format(event.start().toInstant().atZone(zone))
                                 : msg("weekly.calendar.continues");
-                        JButton button = linkButton("<html><body width='110'><b>" + DashboardPanel.escape(time) + "</b><br>"
+                        JButton button = eventButton("<html><body width='110'><b>" + DashboardPanel.escape(time) + "</b><br>"
                                 + DashboardPanel.escape(event.description()) + "</body></html>", () -> editAction(event.action()));
                         button.setName("weekly.calendar.event");
                         button.setAlignmentX(LEFT_ALIGNMENT);
@@ -412,35 +431,283 @@ final class WeeklyReviewPanel extends JPanel {
         card.add(label);
     }
 
-    private static JPanel itemRow(JPanel card, String label, String actionLabel, Runnable action) {
-        JPanel row = new JPanel(new BorderLayout(8, 0));
-        row.setOpaque(false);
-        row.setAlignmentX(LEFT_ALIGNMENT);
-        JButton item = linkButton(label == null ? "" : label, action);
-        item.setToolTipText(actionLabel);
-        row.add(item, BorderLayout.CENTER);
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 4, 0));
+    private static JButton eventButton(String text, Runnable action) {
+        JButton button = new JButton(text);
+        button.setHorizontalAlignment(SwingConstants.LEADING);
+        button.addActionListener(event -> action.run());
+        return button;
+    }
+
+    private void actionTable(JPanel card, List<Action> actions, String name) {
+        String[] headings = {
+            "", msg("weekly.column.done"), msg("weekly.column.action"),
+            msg("weekly.column.delegated"), msg("weekly.column.date"),
+            msg("weekly.column.context"), msg("weekly.column.area"),
+            msg("weekly.column.project")
+        };
+        JTable table = new JTable(new AbstractTableModel() {
+            @Override
+            public int getRowCount() {
+                return actions.size();
+            }
+
+            @Override
+            public int getColumnCount() {
+                return headings.length;
+            }
+
+            @Override
+            public String getColumnName(int column) {
+                return headings[column];
+            }
+
+            @Override
+            public Class<?> getColumnClass(int column) {
+                return switch (column) {
+                    case 0 -> javax.swing.Icon.class;
+                    case 1 -> Boolean.class;
+                    default -> StyledString.class;
+                };
+            }
+
+            @Override
+            public Object getValueAt(int row, int column) {
+                Action action = actions.get(row);
+                return switch (column) {
+                    case 0 -> action.getIcon(false);
+                    case 1 -> action.isDone();
+                    case 2 -> styled(action, action.getDescription());
+                    case 3 -> styled(action, action.getState() instanceof ActionStateDelegated delegated
+                            ? delegated.getTo() : "");
+                    case 4 -> styled(action, action.getActionDate() == null ? ""
+                            : DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
+                                    .format(action.getActionDate().toInstant()
+                                            .atZone(ZoneId.systemDefault()).toLocalDate()));
+                    case 5 -> styled(action, action.getContext().toString());
+                    case 6 -> styled(action,
+                            Topic.isDefault(action.getTopic()) ? "" : action.getTopic().getName());
+                    case 7 -> styled(action, projectPath(action));
+                    default -> styled(action, "");
+                };
+            }
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return column == 1;
+            }
+
+            @Override
+            public void setValueAt(Object value, int row, int column) {
+                if (column == 1 && value instanceof Boolean done && sameData()) {
+                    actions.get(row).setDone(done);
+                    fireTableRowsUpdated(row, row);
+                }
+            }
+        });
+        table.setName(name);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setShowGrid(false);
+        table.setRowSelectionAllowed(true);
+        table.setAutoCreateRowSorter(true);
+        table.setDefaultRenderer(StyledString.class, new StyledStringRenderer());
+        int[] widths = {28, 45, 280, 100, 80, 100, 100, 160};
+        for (int i = 0; i < widths.length; i++) {
+            TableColumn column = table.getColumnModel().getColumn(i);
+            column.setPreferredWidth(widths[i]);
+        }
+        Runnable edit = () -> {
+            int selected = table.getSelectedRow();
+            if (selected >= 0) {
+                editAction(actions.get(table.convertRowIndexToModel(selected)));
+            }
+        };
+        table.addMouseListener(doubleClick(edit));
+        table.addKeyListener(enterKey(edit));
+        if (!actions.isEmpty()) {
+            table.setRowSelectionInterval(0, 0);
+        }
+        addNativeList(card, table, actions.size(), msg("weekly.edit"), edit);
+    }
+
+    private static StyledString styled(Action action, String text) {
+        StyledString styled = new StyledString(text);
+        styled.setForeground(action.getTopic().getForeground());
+        styled.setBackground(action.getTopic().getBackground());
+        styled.setStrike(action.isDone());
+        return styled;
+    }
+
+    private static String projectPath(Action action) {
+        if (!(action.getParent() instanceof Project project) || project.isRoot()) {
+            return "";
+        }
+        StringBuilder path = new StringBuilder(project.getDescription());
+        while (project.getParent() instanceof Project parent && !parent.isRoot()) {
+            path.insert(0, parent.getDescription() + " / ");
+            project = parent;
+        }
+        return path.toString();
+    }
+
+    private void projectTree(JPanel card, List<Project> projects) {
+        DefaultMutableTreeNode root = new DefaultMutableTreeNode();
+        Map<Project, DefaultMutableTreeNode> nodes = new HashMap<>();
+        for (Project project : projects) {
+            nodes.put(project, new DefaultMutableTreeNode(new ProjectEntry(
+                    project, snapshot.missingActions.contains(project))));
+        }
+        for (Project project : projects) {
+            Object parent = project.getParent();
+            DefaultMutableTreeNode parentNode = parent instanceof Project
+                    ? nodes.get((Project) parent) : null;
+            (parentNode == null ? root : parentNode).add(nodes.get(project));
+        }
+        JTree tree = new JTree(new DefaultTreeModel(root));
+        tree.setName("weekly.projects.tree");
+        tree.setRootVisible(false);
+        tree.setShowsRootHandles(true);
+        tree.getSelectionModel().setSelectionMode(
+                javax.swing.tree.TreeSelectionModel.SINGLE_TREE_SELECTION);
+        for (int row = 0; row < tree.getRowCount(); row++) {
+            tree.expandRow(row);
+        }
+        Runnable edit = () -> {
+            Project project = selectedProject(tree);
+            if (project != null) {
+                editProject(project);
+            }
+        };
+        tree.addMouseListener(doubleClick(edit));
+        tree.addKeyListener(enterKey(edit));
+        if (tree.getRowCount() > 0) {
+            tree.setSelectionRow(0);
+        }
+        JScrollPane pane = nativeScroll(tree, projects.size());
+        card.add(pane);
+        JPanel buttons = nativeButtons();
+        addButton(buttons, msg("weekly.edit"), edit);
+        addButton(buttons, msg("weekly.add.action"), () -> {
+            Project project = selectedProject(tree);
+            if (project != null) {
+                addAction(project);
+            }
+        });
+        card.add(buttons);
+    }
+
+    @SafeVarargs
+    private final <T> void itemList(JPanel card, List<T> items, Function<T, String> label,
+            String editLabel, Consumer<T> edit, String name, ListAction<T>... actions) {
+        DefaultListModel<T> model = new DefaultListModel<>();
+        model.addAll(items);
+        JList<T> list = new JList<>(model);
+        list.setName(name);
+        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        DefaultListCellRenderer renderer = new DefaultListCellRenderer();
+        list.setCellRenderer((source, value, index, selected, focused) -> {
+            JLabel component = (JLabel) renderer.getListCellRendererComponent(
+                    source, value, index, selected, focused);
+            component.setText(label.apply(value));
+            return component;
+        });
+        Runnable editSelected = () -> {
+            T selected = list.getSelectedValue();
+            if (selected != null) {
+                edit.accept(selected);
+            }
+        };
+        list.addMouseListener(doubleClick(editSelected));
+        list.addKeyListener(enterKey(editSelected));
+        list.setSelectedIndex(0);
+        card.add(nativeScroll(list, items.size()));
+        JPanel buttons = nativeButtons();
+        addButton(buttons, editLabel, editSelected);
+        for (ListAction<T> action : actions) {
+            addButton(buttons, action.label(), () -> {
+                T selected = list.getSelectedValue();
+                if (selected != null) {
+                    action.action().accept(selected);
+                }
+            });
+        }
+        card.add(buttons);
+    }
+
+    private static void addNativeList(JPanel card, JTable table, int rows,
+            String editLabel, Runnable edit) {
+        card.add(nativeScroll(table, rows));
+        JPanel buttons = nativeButtons();
+        addButton(buttons, editLabel, edit);
+        card.add(buttons);
+    }
+
+    private static JScrollPane nativeScroll(Component view, int rows) {
+        JScrollPane pane = new JScrollPane(view);
+        int rowHeight = view instanceof JTable table ? table.getRowHeight()
+                : view instanceof JList<?> list ? list.getFixedCellHeight() : 20;
+        if (rowHeight <= 0) {
+            rowHeight = 20;
+        }
+        int height = Math.min(280, Math.max(90, rowHeight * Math.min(rows, 10) + 28));
+        pane.setPreferredSize(new Dimension(700, height));
+        pane.setAlignmentX(LEFT_ALIGNMENT);
+        return pane;
+    }
+
+    private static JPanel nativeButtons() {
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 5, 5));
         buttons.setOpaque(false);
-        row.add(buttons, BorderLayout.EAST);
-        card.add(row);
+        buttons.setAlignmentX(LEFT_ALIGNMENT);
         return buttons;
     }
 
-    private static void rowButton(JPanel buttons, String label, Runnable action) {
+    private static void addButton(JPanel buttons, String label, Runnable action) {
         JButton button = new JButton(label);
         button.addActionListener(event -> action.run());
         buttons.add(button);
     }
 
-    private static JButton linkButton(String text, Runnable action) {
-        JButton button = new JButton(text);
-        button.setHorizontalAlignment(SwingConstants.LEADING);
-        button.setBorder(BorderFactory.createEmptyBorder(4, 2, 4, 2));
-        button.setContentAreaFilled(false);
-        button.setForeground(DashboardPanel.linkColor());
-        button.addActionListener(event -> action.run());
-        return button;
+    private static MouseAdapter doubleClick(Runnable action) {
+        return new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (event.getClickCount() == 2) {
+                    action.run();
+                }
+            }
+        };
     }
+
+    private static KeyAdapter enterKey(Runnable action) {
+        return new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent event) {
+                if (event.getKeyCode() == KeyEvent.VK_ENTER) {
+                    event.consume();
+                    action.run();
+                }
+            }
+        };
+    }
+
+    private static Project selectedProject(JTree tree) {
+        TreePath path = tree.getSelectionPath();
+        if (path == null || !(path.getLastPathComponent() instanceof DefaultMutableTreeNode node)
+                || !(node.getUserObject() instanceof ProjectEntry entry)) {
+            return null;
+        }
+        return entry.project();
+    }
+
+    private record ProjectEntry(Project project, boolean missing) {
+        @Override
+        public String toString() {
+            return missing ? msg("weekly.missing.row", project.getDescription())
+                    : project.getDescription();
+        }
+    }
+
+    private record ListAction<T>(String label, Consumer<T> action) {}
 
     static String blockingMessage(Step step, WeeklyReviewModel model) {
         if ((step == Step.INBOX || step == Step.IDEAS) && !model.inbox.isEmpty()) {

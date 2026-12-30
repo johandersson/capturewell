@@ -32,6 +32,8 @@ import au.com.trgtd.tr.view.project.ProjectPanel;
 import au.com.trgtd.tr.view.someday.screen.SomedayPanel;
 import java.awt.Color;
 import java.util.ArrayList;
+import javax.swing.JTable;
+import javax.swing.JTree;
 import javax.swing.text.JTextComponent;
 
 public class WeeklyReviewTest {
@@ -196,7 +198,7 @@ public class WeeklyReviewTest {
                 panel.advance();
                 assertFalse(finished[0]);
                 assertTrue(containsText(panel, "projects need a current action"));
-                assertNotNull(findButton(panel, "Needs an action: New empty project"));
+                assertTrue(treeContains(panel, "Needs an action: New empty project"));
                 empty.add(new Action(data));
                 data.getThoughtManager().add(new Thought(data.getNextID()));
                 panel.advance();
@@ -411,6 +413,51 @@ public class WeeklyReviewTest {
     }
 
     @Test
+    public void reviewUsesNativeListsForActionsProjectsAndFinalInbox() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Data original = DataLookup.instance().lookup(Data.class);
+            try {
+                Data data = new Data();
+                DataLookup.instance().setData(data);
+                Project project = project(data, "Native project");
+                Action action = new Action(data);
+                action.setDescription("Native action");
+                project.add(action);
+                data.getRootProjects().add(project);
+                WeeklyReviewPanel panel = new WeeklyReviewPanel(data, () -> { });
+
+                panel.advance();
+                panel.advance();
+                JTable actions = findNamedComponent(panel, JTable.class, "weekly.actions.table");
+                assertNotNull(actions);
+                assertEquals(1, actions.getRowCount());
+                assertEquals("Native action", actions.getValueAt(0, 2).toString());
+                assertTrue(actions.isCellEditable(0, 1));
+                assertNull(findButton(panel, "Native action"));
+
+                for (int i = 0; i < 4; i++) {
+                    panel.advance();
+                }
+                JTree projects = findNamedComponent(panel, JTree.class, "weekly.projects.tree");
+                assertNotNull(projects);
+                assertTrue(treeContains(panel, "Native project"));
+
+                for (int i = 0; i < 3; i++) {
+                    panel.advance();
+                }
+                Thought remaining = new Thought(data.getNextID());
+                remaining.setDescription("Remaining inbox item");
+                data.getThoughtManager().add(remaining);
+                panel.refresh();
+                assertNotNull(findComponent(panel, ProcessPanel.class));
+                assertTrue(containsText(panel, "Inbox items remaining: 1"));
+            } finally {
+                DataLookup.instance().setData(original);
+            }
+        });
+    }
+
+    @Test
     public void temporaryEditorsFlushPendingTextBeforeClosing() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             Data original = DataLookup.instance().lookup(Data.class);
@@ -534,6 +581,36 @@ public class WeeklyReviewTest {
             }
         }
         return null;
+    }
+
+    private static <T extends java.awt.Component> T findNamedComponent(
+            java.awt.Container parent, Class<T> type, String name) {
+        for (java.awt.Component child : parent.getComponents()) {
+            if (type.isInstance(child) && name.equals(child.getName())) {
+                return type.cast(child);
+            }
+            if (child instanceof java.awt.Container nested) {
+                T result = findNamedComponent(nested, type, name);
+                if (result != null) {
+                    return result;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean treeContains(java.awt.Container parent, String text) {
+        JTree tree = findComponent(parent, JTree.class);
+        if (tree == null) {
+            return false;
+        }
+        for (int row = 0; row < tree.getRowCount(); row++) {
+            Object node = tree.getPathForRow(row).getLastPathComponent();
+            if (node.toString().contains(text)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int countWeekGrids(java.awt.Container parent) {
