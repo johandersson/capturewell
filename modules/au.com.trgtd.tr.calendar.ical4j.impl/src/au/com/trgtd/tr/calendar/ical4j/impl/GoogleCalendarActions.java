@@ -12,6 +12,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
@@ -90,7 +92,7 @@ final class GoogleCalendarActions {
             message("GoogleCalendar.noData");
             return;
         }
-        run(new SwingWorker<AvailableCalendars, Void>() {
+        SwingWorker<AvailableCalendars, Void> worker = new SwingWorker<>() {
             @Override
             protected AvailableCalendars doInBackground() throws IOException {
                 GoogleAuthorization.Client client = GoogleAuthorization.client();
@@ -130,10 +132,14 @@ final class GoogleCalendarActions {
                 } finally {
                     if (!importing) {
                         BUSY.set(false);
+                        GoogleCalendarProgress.finish();
                     }
                 }
             }
-        });
+        };
+        if (run(worker)) {
+            GoogleCalendarProgress.start();
+        }
     }
 
     static List<GoogleCalendarClient.CalendarInfo> selectCalendars(
@@ -190,11 +196,16 @@ final class GoogleCalendarActions {
                         message("GoogleCalendar.dataChanged");
                         return;
                     }
-                    ICalendarImporter.ImportResult result =
-                            ICalendarImporter.importSeriesCalendar(data, calendar, new Date(), false);
+                    Set<String> selectedIds = selected.stream()
+                            .map(GoogleCalendarClient.CalendarInfo::id)
+                            .collect(Collectors.toSet());
+                    ICalendarImporter.GoogleImportResult result =
+                            ICalendarImporter.importGoogleCalendar(
+                                    data, calendar, selectedIds, new Date());
                     JOptionPane.showMessageDialog(WindowManager.getDefault().getMainWindow(),
                             MessageFormat.format(text("GoogleCalendar.result"),
-                                    result.imported(), result.duplicates(), result.skipped()),
+                                    result.imported().imported(), result.removed(),
+                                    result.imported().duplicates(), result.imported().skipped()),
                             text("GoogleCalendar.title"), JOptionPane.INFORMATION_MESSAGE);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
@@ -203,17 +214,19 @@ final class GoogleCalendarActions {
                     error(ex.getCause());
                 } finally {
                     BUSY.set(false);
+                    GoogleCalendarProgress.finish();
                 }
             }
         }.execute();
     }
 
-    private static void run(SwingWorker<?, ?> worker) {
+    private static boolean run(SwingWorker<?, ?> worker) {
         if (!BUSY.compareAndSet(false, true)) {
             message("GoogleCalendar.busy");
-            return;
+            return false;
         }
         worker.execute();
+        return true;
     }
 
     private static void message(String key) {

@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashSet;
@@ -63,6 +64,7 @@ import tr.model.project.Project;
 final class ICalendarImporter {
 
     private static final String UID_MARKER_PREFIX = "[ThinkingRock iCalendar UID: ";
+    private static final String GOOGLE_MARKER_PREFIX = "[ThinkingRock Google Calendar: ";
     private static final int DEFAULT_TIMED_DURATION_MINUTES = 15;
     private static final int RECURRENCE_PAST_YEARS = 1;
     private static final int RECURRENCE_FUTURE_YEARS = 5;
@@ -205,6 +207,23 @@ final class ICalendarImporter {
                 now, importHistoricalEvents);
         return new ImportResult(imported + rest.imported(), duplicates + rest.duplicates(),
                 skipped + rest.skipped());
+    }
+
+    static GoogleImportResult importGoogleCalendar(Data data,
+            net.fortuna.ical4j.model.Calendar calendar, Set<String> selectedCalendarIds,
+            Date now) {
+        Set<GoogleOrigin> present = googleOrigins(calendar);
+        tagExistingGoogleActions(data, present);
+        ImportResult imported = importSeriesCalendar(data, calendar, now, false);
+        int removed = removeMissingGoogleActions(data, selectedCalendarIds, present);
+        if (removed > 0) {
+            ImportResult repaired = importSeriesCalendar(data, calendar, now, false);
+            imported = new ImportResult(
+                    imported.imported() + repaired.imported(),
+                    Math.max(0, imported.duplicates() - repaired.imported()),
+                    imported.skipped());
+        }
+        return new GoogleImportResult(imported, removed);
     }
 
     static ImportResult importCalendar(Data data, net.fortuna.ical4j.model.Calendar calendar,
@@ -454,6 +473,10 @@ final class ICalendarImporter {
             appendNote(notes, "Location: " + event.getLocation().getValue().trim());
         }
         appendNote(notes, UID_MARKER_PREFIX + key + "]");
+        GoogleOrigin origin = googleOrigin(event);
+        if (origin != null) {
+            appendNote(notes, googleMarker(origin));
+        }
         return new EventAction(
                 key,
                 legacyKey,
@@ -524,6 +547,133 @@ final class ICalendarImporter {
         return keys;
     }
 
+    private static Set<GoogleOrigin> googleOrigins(net.fortuna.ical4j.model.Calendar calendar) {
+        Set<GoogleOrigin> origins = new HashSet<>();
+        for (Object item : calendar.getComponents(Component.VEVENT)) {
+            GoogleOrigin origin = googleOrigin((VEvent) item);
+            if (origin != null) {
+                origins.add(origin);
+            }
+        }
+        return origins;
+    }
+
+    private static GoogleOrigin googleOrigin(VEvent event) {
+        Property calendar = event.getProperty(GoogleCalendarClient.SOURCE_CALENDAR_PROPERTY);
+        if (calendar == null || event.getUid() == null) {
+            return null;
+        }
+        String calendarId = sanitize(calendar.getValue());
+        String uid = sanitize(event.getUid().getValue());
+        return calendarId.isEmpty() || uid.isEmpty() ? null : new GoogleOrigin(calendarId, uid);
+    }
+
+    private static void tagExistingGoogleActions(Data data, Set<GoogleOrigin> present) {
+        if (present.isEmpty()) {
+            return;
+        }
+        List<Action> actions = new ArrayList<>();
+        collectActions(data.getRootAll(), actions);
+        collectActions(data.getRootFutures(), actions);
+        for (Action action : actions) {
+            if (action.isDone() || !googleMarkers(action.getNotes()).isEmpty()) {
+                continue;
+            }
+            Set<String> keys = importKeys(action.getNotes());
+            Set<GoogleOrigin> matches = new HashSet<>();
+            for (GoogleOrigin origin : present) {
+                if (keys.stream().anyMatch(key -> key.startsWith(origin.uid() + "|"))) {
+                    matches.add(origin);
+                }
+            }
+            if (matches.size() == 1) {
+                String notes = action.getNotes();
+                action.setNotes((notes == null || notes.isBlank() ? "" : notes.trim() + "\n\n")
+                        + googleMarker(matches.iterator().next()));
+            }
+        }
+    }
+
+    private static int removeMissingGoogleActions(Data data, Set<String> selectedCalendarIds,
+            Set<GoogleOrigin> present) {
+        List<Action> actions = new ArrayList<>();
+        collectActions(data.getRootAll(), actions);
+        collectActions(data.getRootFutures(), actions);
+        int removed = 0;
+        for (Action action : actions) {
+            if (action.isDone()) {
+                continue;
+            }
+            Set<GoogleOrigin> selectedOrigins = new HashSet<>(googleMarkers(action.getNotes()));
+            selectedOrigins.removeIf(origin -> !selectedCalendarIds.contains(origin.calendarId()));
+            if (!selectedOrigins.isEmpty() && selectedOrigins.stream().noneMatch(present::contains)) {
+                action.removeFromParent();
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    private static void collectActions(Project project, List<Action> actions) {
+        actions.addAll(project.getChildren(Action.class));
+        for (Project child : project.getChildren(Project.class)) {
+            collectActions(child, actions);
+        }
+    }
+
+    private static Set<String> importKeys(String notes) {
+        Set<String> keys = new HashSet<>();
+        collectMarkers(notes, UID_MARKER_PREFIX, keys);
+        return keys;
+    }
+
+    private static Set<GoogleOrigin> googleMarkers(String notes) {
+        Set<String> encoded = new HashSet<>();
+        collectMarkers(notes, GOOGLE_MARKER_PREFIX, encoded);
+        Set<GoogleOrigin> origins = new HashSet<>();
+        Base64.Decoder decoder = Base64.getUrlDecoder();
+        for (String marker : encoded) {
+            int separator = marker.indexOf('.');
+            if (separator <= 0 || separator == marker.length() - 1) {
+                continue;
+            }
+            try {
+                origins.add(new GoogleOrigin(
+                        new String(decoder.decode(marker.substring(0, separator)), StandardCharsets.UTF_8),
+                        new String(decoder.decode(marker.substring(separator + 1)), StandardCharsets.UTF_8)));
+            } catch (IllegalArgumentException ex) {
+                // Ignore malformed ownership metadata without risking unrelated actions.
+            }
+        }
+        return origins;
+    }
+
+    private static void collectMarkers(String notes, String prefix, Set<String> values) {
+        int offset = 0;
+        while (notes != null) {
+            int start = notes.indexOf(prefix, offset);
+            if (start < 0) {
+                break;
+            }
+            int valueStart = start + prefix.length();
+            int end = notes.indexOf(']', valueStart);
+            if (end < 0) {
+                break;
+            }
+            values.add(notes.substring(valueStart, end));
+            offset = end + 1;
+        }
+    }
+
+    private static String googleMarker(GoogleOrigin origin) {
+        Base64.Encoder encoder = Base64.getUrlEncoder().withoutPadding();
+        return GOOGLE_MARKER_PREFIX
+                + encoder.encodeToString(origin.calendarId().getBytes(StandardCharsets.UTF_8))
+                + "."
+                + encoder.encodeToString(origin.uid().getBytes(StandardCharsets.UTF_8))
+                + "]";
+    }
+
     private static void collectImportKeys(Project project, Map<String, Boolean> keys) {
         for (Action action : project.getChildren(Action.class)) {
             String notes = action.getNotes();
@@ -571,6 +721,12 @@ final class ICalendarImporter {
     }
 
     record ImportResult(int imported, int duplicates, int skipped) {
+    }
+
+    record GoogleImportResult(ImportResult imported, int removed) {
+    }
+
+    private record GoogleOrigin(String calendarId, String uid) {
     }
 
     private record EventAction(

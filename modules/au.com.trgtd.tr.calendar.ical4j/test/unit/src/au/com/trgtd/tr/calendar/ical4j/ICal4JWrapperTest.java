@@ -141,7 +141,7 @@ public class ICal4JWrapperTest {
 //        fail("The test case is a prototype.");
 
         String uid = "1000002";
-        String desc = "Buy an iPhone cover";
+        String desc = "Buy a phone cover";
         String notes = null;
         String location = null;
         Integer priority = 1;
@@ -173,7 +173,7 @@ public class ICal4JWrapperTest {
                 "CALSCALE:GREGORIAN\r\n" +
                 "BEGIN:VTODO\r\n" +
                 "DTSTAMP:99999999T0999999\r\n" +
-                "SUMMARY:Buy an iPhone cover\r\n" +
+                "SUMMARY:Buy a phone cover\r\n" +
                 "UID:1000002\r\n" +
                 "PRIORITY:1\r\n" +
                 "END:VTODO\r\n" +

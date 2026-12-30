@@ -71,7 +71,6 @@ val auTrProjects = listOf(
     "services",
     "swing",
     "sync.device",
-    "sync.iphone",
     "task.activation",
     "task.messages",
     "task.recurrence",

@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import net.fortuna.ical4j.model.Component;
+import net.fortuna.ical4j.model.component.VEvent;
 import org.junit.Test;
 import static org.junit.Assert.*;
 import tr.model.Data;
@@ -150,6 +152,10 @@ public class GoogleCalendarClientTest {
         assertEquals(2, urls.size());
         assertTrue(urls.get(0).contains("/calendars/a%2Bb%40example.test/events?"));
         assertTrue(urls.get(1).contains("/calendars/shared%2Fid/events?"));
+        for (Object item : calendar.getComponents(Component.VEVENT)) {
+            VEvent event = (VEvent) item;
+            assertNotNull(event.getProperty(GoogleCalendarClient.SOURCE_CALENDAR_PROPERTY));
+        }
         Data data = new Data();
         var imported = ICalendarImporter.importCalendar(data, calendar,
                 Date.from(Instant.parse("2026-11-05T12:00:00Z")), false);

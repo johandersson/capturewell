@@ -42,8 +42,10 @@ import net.fortuna.ical4j.model.property.Location;
 import net.fortuna.ical4j.model.property.RecurrenceId;
 import net.fortuna.ical4j.model.property.Status;
 import net.fortuna.ical4j.model.property.Uid;
+import net.fortuna.ical4j.model.property.XProperty;
 
 final class GoogleCalendarClient {
+    static final String SOURCE_CALENDAR_PROPERTY = "X-THINKINGROCK-GOOGLE-CALENDAR";
     private static final String API_URL = "https://www.googleapis.com/calendar/v3/";
 
     record CalendarInfo(String id, String name, boolean primary) {
@@ -132,7 +134,7 @@ final class GoogleCalendarClient {
             }
             token = nextPageToken(response, pageTokens);
         } while (token != null);
-        addEvents(result, events);
+        addEvents(result, events, calendarId);
         return withinImportWindow(result, today);
     }
 
@@ -208,6 +210,11 @@ final class GoogleCalendarClient {
 
     static void addEvents(net.fortuna.ical4j.model.Calendar calendar, JsonArray items)
             throws IOException {
+        addEvents(calendar, items, null);
+    }
+
+    private static void addEvents(net.fortuna.ical4j.model.Calendar calendar, JsonArray items,
+            String calendarId) throws IOException {
         try {
             Map<String, String> seriesUids = new HashMap<>();
             for (JsonValue item : items) {
@@ -234,6 +241,7 @@ final class GoogleCalendarClient {
                 if (cancelled) {
                     VEvent converted = new VEvent();
                     converted.getProperties().add(new Uid(id));
+                    addSourceCalendar(converted, calendarId);
                     converted.getProperties().add(new RecurrenceId(eventDate(event.get("originalStartTime"))));
                     converted.getProperties().add(new Status("CANCELLED"));
                     calendar.getComponents().add(converted);
@@ -245,6 +253,7 @@ final class GoogleCalendarClient {
                 addTimeZone(calendar, end);
                 VEvent converted = new VEvent(start, end, event.getString("summary", "Imported calendar event"));
                 converted.getProperties().add(new Uid(id));
+                addSourceCalendar(converted, calendarId);
                 String description = event.getString("description", "");
                 if (!description.isEmpty()) {
                     converted.getProperties().add(new Description(description));
@@ -278,6 +287,12 @@ final class GoogleCalendarClient {
             throw new IOException("Google returned invalid calendar recurrence rules.", ex);
         } catch (IllegalArgumentException | UnsupportedOperationException | NullPointerException ex) {
             throw new IOException("Google returned an invalid calendar event.", ex);
+        }
+    }
+
+    private static void addSourceCalendar(VEvent event, String calendarId) {
+        if (calendarId != null && !calendarId.isBlank()) {
+            event.getProperties().add(new XProperty(SOURCE_CALENDAR_PROPERTY, calendarId));
         }
     }
 

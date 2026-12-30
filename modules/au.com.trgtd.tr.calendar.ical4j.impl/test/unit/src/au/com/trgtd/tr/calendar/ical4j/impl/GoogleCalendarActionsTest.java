@@ -10,20 +10,48 @@ import java.awt.GraphicsEnvironment;
 import java.awt.Window;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ServiceLoader;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JCheckBox;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
+import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.plaf.basic.BasicHTML;
+import org.openide.awt.StatusLineElementProvider;
 import org.junit.Test;
 import static org.junit.Assert.*;
 import static org.junit.Assume.assumeFalse;
 
 public class GoogleCalendarActionsTest {
+    @Test
+    public void syncProgressIsAnUnintrusiveGreenStatusElement() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            Component component = new GoogleCalendarProgress().getStatusLineElement();
+            assertFalse(component.isVisible());
+
+            GoogleCalendarProgress.start();
+
+            assertTrue(component.isVisible());
+            JProgressBar bar = find(component, JProgressBar.class);
+            assertNotNull(bar);
+            assertTrue(bar.isIndeterminate());
+            assertEquals(GoogleCalendarProgress.GREEN, bar.getForeground());
+
+            GoogleCalendarProgress.finish();
+            assertFalse(component.isVisible());
+        });
+    }
+
+    @Test
+    public void syncProgressIsRegisteredInTheStatusLine() {
+        assertTrue(ServiceLoader.load(StatusLineElementProvider.class).stream()
+                .anyMatch(provider -> provider.type() == GoogleCalendarProgress.class));
+    }
+
     @Test
     public void selectsMultipleCalendarsOrCancels() throws Exception {
         assumeFalse(GraphicsEnvironment.isHeadless());
@@ -103,6 +131,21 @@ public class GoogleCalendarActionsTest {
                 JOptionPane pane = findPane(container);
                 if (pane != null) {
                     return pane;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static <T> T find(Component component, Class<T> type) {
+        if (type.isInstance(component)) {
+            return type.cast(component);
+        }
+        if (component instanceof Container parent) {
+            for (Component child : parent.getComponents()) {
+                T found = find(child, type);
+                if (found != null) {
+                    return found;
                 }
             }
         }

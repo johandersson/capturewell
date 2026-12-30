@@ -244,10 +244,6 @@
                 <binary-origin>release/modules/locale/au-com-trgtd-tr-sync-device_es_ES.jar</binary-origin>
             </class-path-extension>
             <class-path-extension>
-                <runtime-relative-path>../modules/locale/au-com-trgtd-tr-sync-iphone_es_ES.jar</runtime-relative-path>
-                <binary-origin>release/modules/locale/au-com-trgtd-tr-sync-iphone_es_ES.jar</binary-origin>
-            </class-path-extension>
-            <class-path-extension>
                 <runtime-relative-path>../modules/locale/au-com-trgtd-tr-task-activation_es_ES.jar</runtime-relative-path>
                 <binary-origin>release/modules/locale/au-com-trgtd-tr-task-activation_es_ES.jar</binary-origin>
             </class-path-extension>

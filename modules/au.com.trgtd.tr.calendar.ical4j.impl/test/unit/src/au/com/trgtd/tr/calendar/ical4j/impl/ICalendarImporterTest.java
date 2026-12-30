@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 import java.util.TimeZone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
@@ -621,6 +622,128 @@ public class ICalendarImporterTest {
         assertEquals(1, result.skipped());
         assertTrue(actions(data).isEmpty());
         assertEquals(changedBefore, data.hasChanged());
+    }
+
+    @Test
+    public void removesUnfinishedGoogleEventsMissingFromSelectedCalendar() throws Exception {
+        Data data = new Data();
+        Date now = Date.from(Instant.parse("2026-11-05T12:00:00Z"));
+
+        ICalendarImporter.GoogleImportResult first = importGoogle(data, googleEvent(
+                "home@example.test", "google-event@example.test", "Google event"), Set.of("home@example.test"), now);
+        assertEquals(1, first.imported().imported());
+        assertEquals(0, first.removed());
+
+        ICalendarImporter.GoogleImportResult second = importGoogle(
+                data, emptyCalendar(), Set.of("home@example.test"), now);
+        assertEquals(1, second.removed());
+        assertTrue(actions(data).isEmpty());
+    }
+
+    @Test
+    public void preservesCompletedGoogleEventsAndEventsFromUnselectedCalendars() throws Exception {
+        Date now = Date.from(Instant.parse("2026-11-05T12:00:00Z"));
+        Data completed = new Data();
+        importGoogle(completed, googleEvent("home", "done@example.test", "Done"), Set.of("home"), now);
+        actions(completed).get(0).setDone(true);
+        assertEquals(0, importGoogle(completed, emptyCalendar(), Set.of("home"), now).removed());
+        assertEquals(1, actions(completed).size());
+
+        Data unselected = new Data();
+        importGoogle(unselected, googleEvent("home", "other@example.test", "Home"), Set.of("home"), now);
+        assertEquals(0, importGoogle(unselected, emptyCalendar(), Set.of("work"), now).removed());
+        assertEquals(1, actions(unselected).size());
+    }
+
+    @Test
+    public void neverRemovesOrdinaryICalendarImports() throws Exception {
+        Data data = new Data();
+        importCalendar(data, """
+                BEGIN:VCALENDAR
+                VERSION:2.0
+                BEGIN:VEVENT
+                UID:ordinary@example.test
+                DTSTART:20261106T090000Z
+                DTEND:20261106T100000Z
+                SUMMARY:Ordinary import
+                END:VEVENT
+                END:VCALENDAR
+                """);
+
+        assertEquals(0, importGoogle(data, emptyCalendar(), Set.of("home"),
+                Date.from(Instant.parse("2026-11-05T12:00:00Z"))).removed());
+        assertEquals(1, actions(data).size());
+    }
+
+    @Test
+    public void adoptsExistingMatchingGoogleImportsBeforeReconciliation() throws Exception {
+        Data data = new Data();
+        Date now = Date.from(Instant.parse("2026-11-05T12:00:00Z"));
+        importCalendar(data, """
+                BEGIN:VCALENDAR
+                VERSION:2.0
+                BEGIN:VEVENT
+                UID:existing@example.test
+                DTSTART:20261106T090000Z
+                DTEND:20261106T100000Z
+                SUMMARY:Existing import
+                END:VEVENT
+                END:VCALENDAR
+                """);
+
+        ICalendarImporter.GoogleImportResult matched = importGoogle(data,
+                googleEvent("home", "existing@example.test", "Existing import"), Set.of("home"), now);
+        assertEquals(1, matched.imported().duplicates());
+        assertEquals(0, matched.removed());
+        assertEquals(1, importGoogle(data, emptyCalendar(), Set.of("home"), now).removed());
+    }
+
+    @Test
+    public void keepsEventWhenItsGoogleCalendarOwnershipChanges() throws Exception {
+        Data data = new Data();
+        Date now = Date.from(Instant.parse("2026-11-05T12:00:00Z"));
+        importGoogle(data, googleEvent("home", "moved@example.test", "Moved event"),
+                Set.of("home"), now);
+
+        ICalendarImporter.GoogleImportResult moved = importGoogle(data,
+                googleEvent("work", "moved@example.test", "Moved event"),
+                Set.of("home", "work"), now);
+
+        assertEquals(1, moved.removed());
+        assertEquals(1, moved.imported().imported());
+        assertEquals(0, moved.imported().duplicates());
+        assertEquals(1, actions(data).size());
+    }
+
+    private static ICalendarImporter.GoogleImportResult importGoogle(
+            Data data, String ics, Set<String> selectedCalendarIds, Date now) throws Exception {
+        return ICalendarImporter.importGoogleCalendar(data,
+                ICalendarImporter.readCalendar(new ByteArrayInputStream(
+                        ics.getBytes(StandardCharsets.UTF_8))),
+                selectedCalendarIds, now);
+    }
+
+    private static String googleEvent(String calendarId, String uid, String summary) {
+        return """
+                BEGIN:VCALENDAR
+                VERSION:2.0
+                BEGIN:VEVENT
+                UID:%s
+                X-THINKINGROCK-GOOGLE-CALENDAR:%s
+                DTSTART:20261106T090000Z
+                DTEND:20261106T100000Z
+                SUMMARY:%s
+                END:VEVENT
+                END:VCALENDAR
+                """.formatted(uid, calendarId, summary);
+    }
+
+    private static String emptyCalendar() {
+        return """
+                BEGIN:VCALENDAR
+                VERSION:2.0
+                END:VCALENDAR
+                """;
     }
 
     private static void completeFirst(Data data) {

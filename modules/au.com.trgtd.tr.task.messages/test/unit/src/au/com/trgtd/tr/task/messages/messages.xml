@@ -38,7 +38,6 @@ v3.4.2 compatible with Java 1.7.0 is available in English, German, Spanish and F
         &lt;B&gt;May 2012 News &lt;BR&gt;
 v3.4 is available in English, German, Spanish and French languages. TR now has day and week calendar views. &lt;/B&gt;&lt;BR&gt;
         &lt;A href=&quot;http://www.trgtd.com.au/index.php?option=com_content&amp;view=article&amp;id=180&quot;&gt;See release notes... &lt;/A&gt;&lt;/B&gt;&lt;BR&gt;
-        &lt;B&gt;iPhone v2.5 has been released: new Overdue and Daily views, and indicator on application icon showing number of overdue actions.&lt;/B&gt;&lt;BR&gt;&lt;BR&gt;
 &lt;B&gt;Forum in French for members now available.&lt;BR&gt;
     </msg>
 <msg date='2011/12/23' type='A'>
@@ -57,16 +56,7 @@ v3.4 is available in English, German, Spanish and French languages. TR now has d
 <msg date='2011/08/29' type='A'>
         &lt;B&gt;You can now trial v3.1.2 before purchasing a license.&lt;/B&gt;&lt;BR&gt;
         &lt;A href=&quot;http://www.trgtd.com.au/index.php?option=com_docman&amp;task=cat_view&amp;gid=56&amp;Itemid=56&quot;&gt;See here... &lt;/A&gt;
-        With this version, you can also trial the Android companion and iPhone companion (although you will still need to purchase the iPhone app from iTunes).&lt;BR&gt;&lt;BR&gt;
-    </msg>
-
-<msg date='2011/08/23' type='A'>
-        &lt;B&gt;ThinkingRock iPhone version 2.3 is now available. It allows sync using Dropbox and makes full use 
-of iPad screen size. It is a free upgrade if you have purchased a previous version.&lt;/B&gt;&lt;BR&gt;
-        &lt;A href=&quot;http://www.trgtd.com.au/index.php?option=com_content&amp;view=article&amp;id=156&quot;&gt;See functionality... &lt;/A&gt;
-        Press the Reload Catalog button on the Plugins/Install Tab. For v3.1.2, if no updates are found, go to Plugins/Settings tab, 
-        make sure you have an Update Center with the URL set to:
-        www.trgtd.com.au/tr/updates/3.1/updates.xml and that it is checked as active.&lt;BR&gt;&lt;BR&gt;
+        With this version, you can also trial the Android companion.&lt;BR&gt;&lt;BR&gt;
     </msg>
 
     <msg date='2011/03/28' type='A'>

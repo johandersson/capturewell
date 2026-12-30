@@ -15,6 +15,7 @@ ThinkingRock. See [LICENSE](LICENSE).
 - Renamed this ThinkingRock fork from Mind Like Water to Capturewell and
   refreshed its artwork.
 - Removed the old Australian website address from report footers.
+- Removed the obsolete iPhone synchronization feature and its configuration.
 - Reports omit unset Areas of Focus and other unset action criteria instead of
   displaying them as "None".
 - Inbox item dialogs and Inbox processing start notes in edit mode; other notes
@@ -26,6 +27,10 @@ ThinkingRock. See [LICENSE](LICENSE).
 
 ### New features
 
+- Google Calendar synchronization shows an unobtrusive green progress bar in
+  the status bar while work continues in the background.
+- Google Calendar synchronization safely removes unfinished imported events
+  that were deleted from selected Google calendars, while remaining read-only.
 - Delete confirmations for actions and projects show read-only previews of
   their notes when present.
 - Weekly Review lists each recurring action series only once in the actions
