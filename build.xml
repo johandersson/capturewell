@@ -174,11 +174,61 @@ git.state=${capturewell.git.state}
         <echo file="${windows.jdk.dir}/.verified-distribution">${windows-jdk-sha256}</echo>
     </target>
 
-    <target name="build-windows-self-contained"
-            depends="build-zip,-prepare-windows-jdk"
-            description="Builds a Windows x64 ZIP with a stripped private Java runtime.">
+    <target name="-init-windows-runtime-paths">
         <property name="windows.runtime.image.dir"
                   location="${windows.runtime.stage.dir}/${app.name}/runtime"/>
+    </target>
+
+    <target name="-detect-wsl" depends="-init-windows-runtime-paths">
+        <condition property="running.on.wsl">
+            <available file="/proc/sys/fs/binfmt_misc/WSLInterop"/>
+        </condition>
+    </target>
+
+    <target name="-resolve-windows-runtime-paths-wsl" depends="-detect-wsl" if="running.on.wsl">
+        <exec executable="wslpath" failonerror="true">
+            <arg value="-w"/>
+            <arg file="nbproject/build-windows-runtime.ps1"/>
+            <redirector outputproperty="windows.runtime.script">
+                <outputfilterchain><striplinebreaks/></outputfilterchain>
+            </redirector>
+        </exec>
+        <exec executable="wslpath" failonerror="true">
+            <arg value="-w"/>
+            <arg file="${windows.jdk.dir}"/>
+            <redirector outputproperty="windows.runtime.jdk">
+                <outputfilterchain><striplinebreaks/></outputfilterchain>
+            </redirector>
+        </exec>
+        <exec executable="wslpath" failonerror="true">
+            <arg value="-w"/>
+            <arg file="${windows.jdk.dir}/jmods"/>
+            <redirector outputproperty="windows.runtime.jmods">
+                <outputfilterchain><striplinebreaks/></outputfilterchain>
+            </redirector>
+        </exec>
+        <exec executable="wslpath" failonerror="true">
+            <arg value="-w"/>
+            <arg file="${windows.runtime.image.dir}"/>
+            <redirector outputproperty="windows.runtime.output">
+                <outputfilterchain><striplinebreaks/></outputfilterchain>
+            </redirector>
+        </exec>
+    </target>
+
+    <target name="-resolve-windows-runtime-paths-native" depends="-detect-wsl" unless="running.on.wsl">
+        <property name="windows.runtime.script" location="nbproject/build-windows-runtime.ps1"/>
+        <property name="windows.runtime.jdk" location="${windows.jdk.dir}"/>
+        <property name="windows.runtime.jmods" location="${windows.jdk.dir}/jmods"/>
+        <property name="windows.runtime.output" location="${windows.runtime.image.dir}"/>
+    </target>
+
+    <target name="-resolve-windows-runtime-paths"
+            depends="-resolve-windows-runtime-paths-wsl,-resolve-windows-runtime-paths-native"/>
+
+    <target name="build-windows-self-contained"
+            depends="build-zip,-prepare-windows-jdk,-resolve-windows-runtime-paths"
+            description="Builds a Windows x64 ZIP with a stripped private Java runtime.">
         <delete dir="${windows.runtime.stage.dir}"/>
         <mkdir dir="${windows.runtime.stage.dir}"/>
         <unzip src="${dist.dir}/${app.name}.zip" dest="${windows.runtime.stage.dir}"/>
@@ -188,7 +238,7 @@ git.state=${capturewell.git.state}
             <arg value="-ExecutionPolicy"/>
             <arg value="Bypass"/>
             <arg value="-Command"/>
-            <arg value="$script = '${basedir}/nbproject/build-windows-runtime.ps1'; if ($script.StartsWith('/')) { $script = (wsl.exe wslpath -w $script).Trim() }; &amp; $script -JdkDir '${windows.jdk.dir}' -ModulePath '${windows.jdk.dir}/jmods' -OutputDir '${windows.runtime.image.dir}' -Modules '${windows-runtime-modules}'; exit $LASTEXITCODE"/>
+            <arg value="&amp; '${windows.runtime.script}' -JdkDir '${windows.runtime.jdk}' -ModulePath '${windows.runtime.jmods}' -OutputDir '${windows.runtime.output}' -Modules '${windows-runtime-modules}'; exit $LASTEXITCODE"/>
         </exec>
         <fail message="The Windows runtime is incomplete: java.exe or jvm.dll is missing.">
             <condition>

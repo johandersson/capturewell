@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 
 function Convert-ToWindowsPath([string] $Path) {
     if ($Path.StartsWith("/")) {
-        return (wsl.exe wslpath -w $Path).Trim()
+        throw "Linux path was not translated before PowerShell started: $Path"
     }
     return [System.IO.Path]::GetFullPath($Path)
 }
