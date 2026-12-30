@@ -26,4 +26,19 @@ public class ProjectsPrefsTest {
     public void testDummy() {
         assertEquals("Delegated", ProjectsPrefs.ActionState.DELEGATED.name);
     }
+
+    @Test
+    public void testNewActionStateDefaultsToDoAsap() {
+        String previousValue = ProjectsPrefs.getPrefs().get("new.action.state", null);
+        try {
+            ProjectsPrefs.getPrefs().remove("new.action.state");
+            assertEquals(ProjectsPrefs.ActionState.DOASAP, ProjectsPrefs.getNewActionState());
+        } finally {
+            if (previousValue == null) {
+                ProjectsPrefs.getPrefs().remove("new.action.state");
+            } else {
+                ProjectsPrefs.getPrefs().put("new.action.state", previousValue);
+            }
+        }
+    }
 }

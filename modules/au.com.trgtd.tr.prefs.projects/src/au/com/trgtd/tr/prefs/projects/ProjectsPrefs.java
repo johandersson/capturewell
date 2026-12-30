@@ -52,7 +52,7 @@ public class ProjectsPrefs {
     private static final boolean DEF_INCLUDE_DUE_DATE = true;
     private static final boolean DEF_DEFAULT_ACTION_DUE_DATE = true;
     private static final boolean DEF_EDIT_CREATE_DATE = false;
-    private static final ActionState DEF_NEW_ACTION_STATE = ActionState.INACTIVE;
+    private static final ActionState DEF_NEW_ACTION_STATE = ActionState.DOASAP;
     private static final String DEF_PRINT_FORMAT = PageSizeChoice.A4.name();
     
     public enum ActionState {
