@@ -103,7 +103,7 @@ public class WeeklyReviewTest {
     }
 
     @Test
-    public void actionsListShowsEachRecurrenceOnlyOnce() {
+    public void actionsListShowsScheduledItemsWithTheSameNameOnlyOnce() {
         Data data = new Data();
         Recurrence recurrence = new Recurrence(data.getNextID());
         Action first = recurring(data, TODAY, "Repeated", recurrence);
@@ -117,8 +117,23 @@ public class WeeklyReviewTest {
 
         WeeklyReviewModel model = build(data);
 
-        assertEquals(List.of(first, ordinary), model.actions);
+        assertEquals(List.of(first), model.actions);
         assertEquals(4, model.calendar.size());
+    }
+
+    @Test
+    public void actionsListKeepsOrdinaryActionsWithTheSameName() {
+        Data data = new Data();
+        Action first = new Action(data);
+        first.setDescription("Repeated");
+        Action second = new Action(data);
+        second.setDescription("Repeated");
+        data.getRootActions().add(first);
+        data.getRootActions().add(second);
+
+        WeeklyReviewModel model = build(data);
+
+        assertEquals(List.of(first, second), model.actions);
     }
 
     @Test
